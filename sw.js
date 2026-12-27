@@ -1,0 +1,46 @@
+// Only handle game files under this project's own Pages scope.
+const prefix='na-tahu:'+self.registration.scope+':';
+const release=prefix+'55b3d9cb89217a18';
+const files=[
+ 'index.html','game.js','style.css','questions.js','art.js','icon.svg',
+ 'manifest.webmanifest','fox-192.png','fox-512.png','audio/go.mp3',
+ 'audio/right.mp3','audio/wrong.mp3','audio/final.mp3',
+ 'outfit-extra-wght-normal.woff2','outfit-latin-wght-normal.woff2',
+ 'outfit-latin-ext-wght-normal.woff2'
+];
+const urls=new Set(files.map(x=>new URL(x,self.registration.scope).href));
+self.addEventListener('install',event=>{
+ event.waitUntil(caches.open(release).then(cache=>cache.addAll(
+  Array.from(urls,url=>new Request(url,{cache:'reload'}))
+ )).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',event=>{
+ event.waitUntil(caches.keys().then(keys=>Promise.all(
+  keys.filter(k=>k.startsWith(prefix)&&k!==release).map(k=>caches.delete(k))
+ )).then(()=>self.clients.claim()));
+});
+// Some TV and mobile browsers request the MP3 tracks a few bytes at a time.
+function sliceAudio(response,match){
+ return response.arrayBuffer().then(buffer=>{
+  const from=Number(match[1]),size=buffer.byteLength;
+  const to=match[2]?Math.min(Number(match[2]),size-1):size-1;
+  if(from>to)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
+  return new Response(buffer.slice(from,to+1),{status:206,headers:{
+   'Content-Type':'audio/mpeg','Content-Length':String(to-from+1),
+   'Accept-Ranges':'bytes','Content-Range':'bytes '+from+'-'+to+'/'+size
+  }});
+ });
+}
+self.addEventListener('fetch',event=>{
+ const req=event.request;
+ if(req.method!=='GET')return;
+ const url=new URL(req.url);
+ url.search='';url.hash='';
+ if(url.href===self.registration.scope)url.pathname+='index.html';
+ if(!urls.has(url.href))return;
+ event.respondWith(caches.open(release).then(cache=>cache.match(url.href)).then(res=>{
+  if(!res)return fetch(req);
+  const bytes=/^bytes=(\d+)-(\d*)$/i.exec(req.headers.get('Range')||'');
+  return bytes&&url.pathname.endsWith('.mp3')?sliceAudio(res,bytes):res;
+ }).catch(()=>fetch(req)));
+});
