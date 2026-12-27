@@ -49,7 +49,7 @@ Zprávy přenáší [veřejná služba EMQX](https://www.emqx.com/en/mqtt/public
 - Dvakrát stiskněte OK pro rychlý start s výchozím nastavením. U rozehrané hry je první volbou pokračování.
 - V nastavení použijte na řádku počtu týmů, délky hry nebo režimu šipky doleva a doprava. Přes nabídku Otázky lze zvolit i lehčí Rodinný mix.
 - Odpověď vyberte šipkami a potvrďte OK nebo Enterem. Čísla 1 až 4 rovnou potvrdí A až D. Funguje i kliknutí nebo dotyk.
-- Šipka dolů ze spodní řady přejde na pomůcky a pauzu. Klávesa P pozastaví nebo obnoví hru, F přepne celou obrazovku, pokud ji prohlížeč podporuje. Esc během otázky otevře pauzu.
+- Na začátku tahu není vybraná žádná odpověď. Šipka dolů ze spodní řady přejde na pauzu. Klávesa P pozastaví nebo obnoví hru, F přepne celou obrazovku, pokud ji prohlížeč podporuje. Esc během otázky otevře pauzu.
 - Po odpovědi předejte ovladač dalšímu týmu. Teprve potvrzením se zobrazí jeho otázka.
 - Ve výsledcích můžete projít odpovědi a u některých otázek si přečíst vysvětlení.
 
@@ -58,7 +58,7 @@ Zprávy přenáší [veřejná služba EMQX](https://www.emqx.com/en/mqtt/public
 Každý tým dostane 3, 5, 10 nebo 15 otázek. Výběr upřednostňuje dosud neviděná zadání. Když jich zbývá málo, doplní je nejdéle nehrané otázky. V jedné partii se otázky neopakují.
 
 - **Klasika** přidává bod za správnou odpověď. Chybná odpověď je za nulu.
-- **Soutěž** má stejné základní skóre. Jednou za hru může každý tým vyřadit dvě chybné možnosti a jednou vsadit na odpověď. Sázka přinese dva body za úspěch a odečte bod za chybu. Obě pomůcky nelze použít na stejnou otázku. V posledním kole se všechny zisky i ztráty zdvojnásobí.
+- **Soutěž** přidává bod za správnou odpověď a dva body za správnou odpověď v posledním kole. Za chybu tým žádné body neztrácí.
 - **Na čas** dává na odpověď 20 sekund. Správná odpověď je za bod. Při pauze čas neběží.
 
 V případě remízy si mohou nejlepší týmy zahrát rozstřel po jedné otázce za bod, pokud v sadě zbývá dost otázek. V sólu se rekord počítá zvlášť pro každou kombinaci režimu, délky a sady.

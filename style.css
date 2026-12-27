@@ -321,7 +321,7 @@ header .logo {
   background: #fff;
   border-color: #fff;
 }
-.slant:hover:not(:disabled):before {
+.slant:not(.ans):hover:not(:disabled):before {
   box-shadow:
     0 0 0 0.11em var(--bg),
     0 0 0 0.18em #fff;
@@ -775,8 +775,8 @@ header .logo {
 .ans:disabled {
   opacity: 1;
 }
-.ans.out {
-  opacity: 0.17;
+.question h2[tabindex="-1"] {
+  outline: none;
 }
 .ans.faint {
   opacity: 0.47;
@@ -825,14 +825,6 @@ header .logo {
 .chip .icon {
   width: 1em;
   margin-right: 0.35em;
-}
-.chip:disabled {
-  opacity: 0.42;
-}
-.chip.applied {
-  color: var(--tone);
-  border-color: var(--tone);
-  opacity: 1;
 }
 .timer {
   height: 0.32em;

@@ -11,8 +11,8 @@ const text = (s) =>
 const pad = (n) => (n < 10 ? '0' : '') + n;
 const modeNames = ['Soutěž', 'Klasika', 'Na čas'];
 const rules = [
-  'Každý tým má jednou 50:50 a jednou sázku. V posledním kole se body zdvojnásobí.',
-  'Za správnou odpověď je bod. Bez časového limitu a bez nápověd.',
+  'Za správnou odpověď získáte bod, v posledním kole dva. Za chybu se body neodečítají.',
+  'Každá správná odpověď je za jeden bod. Hrajete bez časového limitu.',
   'Na každou otázku máte 20 sekund. Správná odpověď je za bod. Čas se při pauze zastaví.',
 ];
 function shuffle(a) {
@@ -58,7 +58,8 @@ if (!Difficulty.valid(opt.level)) opt.level = 0;
 if (!Array.isArray(seen)) seen = [];
 seen = seen.filter((v) => typeof v === 'string');
 if (!Array.isArray(custom)) custom = [];
-if (game && (game.v !== 1 || !game.opt || !game.deck || !game.deck[game.pos] || !game.answers)) game = null;
+if (game && (game.v !== 1 || !game.opt || !Array.isArray(game.deck) || !game.deck[game.pos] ||
+    !Array.isArray(game.history) || !Array.isArray(game.answers) || game.answers.length !== 4)) game = null;
 if (game && !Difficulty.valid(game.opt.level)) game.opt.level = 0;
 const saved = () => write('nt.match', game);
 const key = (s) => s.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -68,6 +69,45 @@ function merged(extra) {
   return Array.from(map.values());
 }
 let bank = merged(custom);
+// A saved local game contains whole rows. Refresh only unanswered cards when
+// the bundled bank changes. Keep history, scores and the player's own deck.
+function refreshPending(match) {
+  const { deck, pos, done, history, opt: settings } = match;
+  const finalStart = (settings.rounds - 1) * settings.teams;
+  if (settings.mode === 0 && history.some((r, i) => r.delta < 0 || r.delta > (i < finalStart ? 1 : 2))) {
+    match.legacyScore = true;
+  }
+  if (settings.topic === ':own') return;
+  const byPrompt = new Map(questions.map((q) => [key(q[1]), q]));
+  const own = new Set(custom.map((q) => key(q[1])));
+  const used = new Set(deck.map((q) => key(q[1])));
+  for (let i = pos + (done ? 1 : 0); i < deck.length; i++) {
+    const old = deck[i];
+    if (own.has(key(old[1]))) continue;
+    let row = byPrompt.get(key(old[1]));
+    if (!row) {
+      const options = questions.filter((q) =>
+        q[0] === old[0] && q[8] === old[8] && Difficulty.matches(q, settings.level) &&
+        (settings.topic !== ':kids' || q[6] === '1') && !used.has(key(q[1])) && !own.has(key(q[1]))
+      );
+      // Prefer a reworded version of the very same question.
+      row = options.find((q) => q.slice(2, 6).every((a, j) => a === old[j + 2])) ||
+        options.find((q) => !seen.includes(q[1])) || options[0];
+    }
+    if (!row) continue;
+    used.add(key(row[1]));
+    deck[i] = row;
+    if (i === pos) {
+      // Preserve the shuffled positions when only the wording changed.
+      match.answers = match.answers.map((a) => row[old.indexOf(a, 2)] || a);
+      if (old[1] !== row[1]) {
+        seen = seen.filter((s) => s !== old[1] && s !== row[1]).concat(row[1]);
+        write('natahu1', seen);
+      }
+    }
+  }
+}
+if (game) refreshPending(game);
 function pool(topic = opt.topic) {
   return (topic === ':own' ? custom : bank).filter(
     (q) =>
@@ -250,7 +290,8 @@ function render(s, html, f, cls = '') {
   stage.innerHTML = html;
   window.scrollTo(0, 0);
   fit();
-  aim(at(f) || controls()[0]);
+  // Read the prompt first. Only the player should put focus on an answer.
+  aim(f === null ? $('.question h2') : at(f) || controls()[0]);
 }
 function menu(f) {
   quiet();
@@ -272,7 +313,7 @@ function menu(f) {
       btn('rules', icon('help') + 'Pravidla', 'text') +
       btn('library', icon('book') + 'Otázky', 'text') +
       '</div></div>' +
-      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.3.1'),
+      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.3.2'),
     f || (game ? 'resume' : 'new')
   );
 }
@@ -404,11 +445,8 @@ function help() {
       'Za správnou odpověď je bod. Po otázce předejte ovladač dalšímu týmu. V sólu zkuste překonat svůj rekord.',
     ],
     ['Odpověď', 'Vyberte šipkami a potvrďte OK. Čísla 1–4 odpovídají A–D a volbu rovnou potvrdí.'],
-    [
-      'Soutěž',
-      'Jednou za hru můžete vyřadit dvě chybné odpovědi. Sázka přidá 2 body, nebo 1 odečte. Pomůcky nelze kombinovat v jednom tahu.',
-    ],
-    ['Finále', 'V soutěži se v posledním kole zdvojnásobí i sázky. Při shodě můžete hrát rozstřel.'],
+    ['Soutěž', 'Poslední otázka každého týmu je za dva body. Při chybě body neztrácíte.'],
+    ['Rozstřel', 'Při remíze si mohou nejlepší týmy zahrát další kolo. Každá správná odpověď je za bod.'],
   ];
   render(
     'rules',
@@ -419,7 +457,7 @@ function help() {
       face(0) +
       face(1) +
       '</div></div>' +
-      footer('Šipkou dolů z poslední řady přejdete na volby tahu.'),
+      footer('Šipkou dolů ze spodní řady přejdete na pauzu.'),
     'home',
     'info'
   );
@@ -585,8 +623,6 @@ function start() {
     pos: 0,
     scores: Array(opt.teams).fill(0),
     order: deck.map((q, i) => i % opt.teams),
-    half: [],
-    bet: [],
     history: [],
     extra: 0,
   };
@@ -605,10 +641,7 @@ function ask() {
   seen.push(q[1]);
   write('natahu1', seen);
   game.answers = shuffle(q.slice(2, 6));
-  game.blocked = [];
-  game.risk = false;
   game.done = false;
-  game.focus = 0;
   game.ms = 20000;
   ignoreOK = Date.now() + 240;
   saved();
@@ -681,18 +714,18 @@ function board() {
           cls = 'no';
           symbol = icon('cross');
         } else cls = 'faint';
-      } else if (game.blocked.includes(j)) cls = 'out';
+      }
       return (
         '<button class="slant ans ' +
         cls +
         '" data-act="a' +
         j +
         '" ' +
-        (done || cls ? 'disabled' : '') +
+        (done ? 'disabled' : '') +
         '><span class="letter">' +
         'ABCD'[j] +
         '</span><span class="word">' +
-        (cls === 'out' ? '—' : text(v)) +
+        text(v) +
         '</span>' +
         symbol +
         '</button>'
@@ -720,39 +753,9 @@ function board() {
       'action slant next'
     );
   } else {
-    status =
-      '<span class="msg">' +
-      (game.risk
-        ? lastRound()
-          ? 'Sázka +4 / −2'
-          : 'Sázka +2 / −1'
-        : game.blocked.length
-          ? 'Zbývají dvě možnosti'
-          : game.extra
-            ? 'Rozhodující otázka'
-            : lastRound()
-              ? 'Dvojnásobek bodů'
-              : isShow()
-                ? ''
-                : '') +
-      '</span>';
-    if (isShow())
-      actions =
-        btn(
-          'half',
-          '50:50',
-          'chip' + (game.blocked.length ? ' applied' : ''),
-          'Vyřadit dvě chybné odpovědi',
-          game.half.includes(i) || game.risk
-        ) +
-        btn(
-          'bet',
-          game.risk ? 'Vsazeno' : 'Sázka ' + (lastRound() ? '+4 / −2' : '+2 / −1'),
-          'chip' + (game.risk ? ' applied' : ''),
-          'Vsadit na odpověď',
-          game.bet.includes(i) || !!game.blocked.length
-        );
-    actions += btn('pause', icon('pause') + 'Pauza', 'chip');
+    const note = game.extra ? 'Rozhodující otázka' : lastRound() ? 'Dvojnásobek bodů' : '';
+    status = '<span class="msg">' + note + '</span>';
+    actions = btn('pause', icon('pause') + 'Pauza', 'chip');
   }
   render(
     done ? 'done' : 'ask',
@@ -760,7 +763,7 @@ function board() {
       scoreBar() +
       '<section class="question">' +
       meta +
-      '<div class="prompt"><h2>' +
+      '<div class="prompt"><h2 tabindex="-1">' +
       text(q[1]) +
       '</h2></div></section><div class="answers">' +
       grid +
@@ -769,7 +772,7 @@ function board() {
       '<div class="tools">' +
       actions +
       '</div></footer>',
-    done ? 'next' : 'a' + game.focus,
+    done ? 'next' : null,
     'match'
   );
   stage.style.setProperty('--tone', colors[i]);
@@ -794,15 +797,14 @@ function board() {
   }
 }
 function answer(j) {
-  if (state !== 'ask' || game.done || game.blocked.includes(j)) return;
+  if (state !== 'ask' || game.done) return;
   if (timed() && Date.now() >= until) j = -1;
   const win = game.answers[j] === current()[2],
-    delta = (win ? (game.risk ? 2 : 1) : game.risk ? -1 : 0) * (lastRound() ? 2 : 1);
+    delta = win ? (lastRound() ? 2 : 1) : 0;
   game.scores[team()] += delta;
   game.result = { pick: j, value: game.answers[j] || '', delta, win };
   game.history.push(game.result);
   game.done = true;
-  game.focus = j;
   locked = Date.now() + 350;
   saved();
   play(win ? 'right' : 'wrong');
@@ -847,14 +849,16 @@ function shootout() {
 }
 function recordKey() {
   const c = game.opt;
-  return 'nt.best.' + JSON.stringify([c.mode, c.rounds, c.topic].concat(c.level ? [c.level] : []));
+  // Scores earned with the former bonus rules belong to a separate leaderboard.
+  const prefix = c.mode === 0 && !game.legacyScore ? 'nt.best.final.' : 'nt.best.';
+  return prefix + JSON.stringify([c.mode, c.rounds, c.topic].concat(c.level ? [c.level] : []));
 }
 function finish(music = true, f) {
   const best = leaders(),
     solo = game.opt.teams === 1,
     n = game.opt.rounds;
   const tie = best.length > 1;
-  const target = n + (game.opt.mode === 0 ? 3 : 0);
+  const target = n + (game.opt.mode === 0 ? (game.legacyScore ? 3 : 1) : 0);
   let headline = solo ? game.scores[0] + ' / ' + target : tie ? 'Remíza!' : player(best[0]) + ' vítězí!';
   const available = tie && drawDeck(best.length, game.deck).length === best.length;
   if (solo && game.record === undefined) {
@@ -1045,22 +1049,10 @@ function dispatch(a, d = 1) {
   if (a === 'start' || a === 'replace') return start();
   if ((a === 'resume' || a === 'unpause') && game) {
     opt = JSON.parse(JSON.stringify(game.opt));
+    saved();
     return board();
   }
   if (a === 'pause' && state === 'ask') return pause();
-  if (a === 'half' && state === 'ask' && isShow() && !game.half.includes(team()) && !game.risk) {
-    game.half.push(team());
-    game.blocked = shuffle([0, 1, 2, 3].filter((j) => game.answers[j] !== current()[2])).slice(0, 2);
-    game.focus = [0, 1, 2, 3].find((j) => !game.blocked.includes(j));
-    saved();
-    return board();
-  }
-  if (a === 'bet' && state === 'ask' && isShow() && !game.bet.includes(team()) && !game.blocked.length) {
-    game.bet.push(team());
-    game.risk = true;
-    saved();
-    return board();
-  }
   if (/^a[0-3]$/.test(a)) return answer(+a[1]);
   if (a === 'next' && state === 'done') {
     if (Date.now() < locked) return;
@@ -1118,21 +1110,19 @@ function move(k) {
     return aim(all('input')[0]);
   if (state === 'review' && horizontal) return dispatch(dir === 1 ? 'nextReview' : 'prevReview');
   if (state === 'ask') {
-    const answers = all('.ans:not(:disabled)'),
-      tools = all('.chip:not(:disabled)');
-    if (answers.includes(el)) {
-      if (!horizontal && matchMedia('(max-aspect-ratio:6/5)').matches)
-        return aim(answers[answers.indexOf(el) + dir] || tools[0]);
-      const index = Number(act[1]);
-      if (!horizontal && ((index < 2 && dir < 0) || (index >= 2 && dir > 0))) return aim(tools[0]);
-      const other = at('a' + (index ^ (horizontal ? 1 : 2)));
-      if (other && !other.disabled) return aim(other);
-      return aim(answers.find((b) => b !== el));
+    const column = matchMedia('(max-aspect-ratio:6/5)').matches;
+    if (act === 'pause') return aim(at(dir > 0 ? 'a0' : 'a3'));
+    if (!/^a[0-3]$/.test(act)) {
+      // The grid starts neutral. Honour the first direction on a two-column screen.
+      if (column) return aim(at(dir > 0 ? 'a0' : 'a3'));
+      return aim(at(k === 'ArrowRight' ? 'a1' : k === 'ArrowDown' ? 'a2' : 'a0'));
     }
-    if (tools.includes(el)) {
-      if (horizontal) return aim(tools[(tools.indexOf(el) + dir + tools.length) % tools.length]);
-      return aim(answers[dir > 0 ? 0 : answers.length - 1]);
+    const index = Number(act[1]);
+    if (column || !horizontal) {
+      const next = index + dir * (column ? 1 : 2);
+      return aim(at(next < 0 || next > 3 ? 'pause' : 'a' + next));
     }
+    return aim(at('a' + (index ^ 1)));
   }
   if (!nodes.includes(el)) return aim(nodes[0]);
   const box = el.getBoundingClientRect(),
@@ -1172,16 +1162,16 @@ function goBack() {
 stage.addEventListener('focusin', (e) => {
   const a = e.target.dataset.act || '';
   if (state === 'ask' && /^a[0-3]$/.test(a)) {
-    game.focus = Number(a[1]);
+    const index = Number(a[1]);
     all('.pupil').forEach((p) =>
       p.setAttribute(
         'transform',
-        'translate(' + (game.focus % 2 ? 1 : -2) + ' ' + (game.focus < 2 ? 0 : 3) + ')'
+        'translate(' + (index % 2 ? 1 : -2) + ' ' + (index < 2 ? 0 : 3) + ')'
       )
     );
   }
 });
-// Keep a highlighted option when a motion remote clicks the background.
+// Keep remote navigation in place when a motion remote clicks the background.
 stage.addEventListener('mousedown', (e) => {
   if (!e.target.closest('button,input,label')) e.preventDefault();
 });
@@ -1277,5 +1267,12 @@ write('nt.sound', sound ? 'yes' : 'no');
 size();
 menu();
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.embeddedAudio) {
-  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+  const worker = navigator.serviceWorker;
+  // Switch releases at the menu, never while a player is reading a question.
+  if (worker.controller) {
+    worker.addEventListener('controllerchange', () => {
+      if (state === 'home') location.reload();
+    }, { once: true });
+  }
+  worker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
 }
