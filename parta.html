@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#27033f" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Hra na mobilech · Na tahu!</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="fox-192.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="parta.css" />
+  </head>
+  <body>
+    <main id="duel" aria-label="Na tahu! Hra na mobilech">
+      <header>
+        <a id="back" href="./">Hlavní menu</a><span id="brand">NA TAHU<i>!</i></span
+        ><button id="audio" aria-label="Zvuk"></button>
+      </header>
+      <section id="screen">
+        <p>Chystám hru…</p>
+        <noscript>Pro hraní zapněte JavaScript.</noscript>
+      </section>
+      <div id="net" role="status" aria-live="polite"></div>
+    </main>
+    <dialog id="exit"></dialog>
+    <dialog id="bigView" aria-labelledby="bigPlayer">
+      <div id="bigPlayer"></div>
+      <form method="dialog"><button>Zavřít</button></form>
+    </dialog>
+    <input type="file" id="camera" accept="image/*" capture="user" hidden />
+    <input type="file" id="gallery" accept="image/*" hidden />
+    <dialog id="photoBox">
+      <h2>Obličej do zvířátka</h2>
+      <div id="preview"></div>
+      <label for="zoom">Posuň fotku prstem a uprav velikost</label>
+      <input id="zoom" type="range" min="1" max="4" value="1" step="0.01" aria-label="Přiblížení" />
+      <p>Po startu uvidí výřez ostatní hráči v místnosti. Použij vlastní fotku.</p>
+      <form method="dialog">
+        <button value="save">Použít výřez</button><button value="no">Zrušit</button>
+      </form>
+    </dialog>
+    <script src="questions.js"></script>
+    <script src="art.js"></script>
+    <script src="zvirata.js"></script>
+    <script src="pravidla.js"></script>
+    <script src="selfie.js"></script>
+    <script src="vendor/qr.min.js"></script>
+    <script src="vendor/paho.min.js"></script>
+    <script src="parta.js"></script>
+  </body>
+</html>

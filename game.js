@@ -264,12 +264,12 @@ function menu(f) {
       '<div class="stack">' +
       resume +
       btn('new', 'Nová hra &nbsp;' + icon('next'), 'action slant' + (game ? '' : ' primary')) +
-      (window.embeddedAudio ? '' : btn('duel', 'Dva telefony', 'action slant pair')) +
+      (window.embeddedAudio ? '' : btn('duel', 'Hra na mobilech', 'action slant pair')) +
       '<div class="sub row">' +
       btn('rules', icon('help') + 'Pravidla', 'text') +
       btn('library', icon('book') + 'Otázky', 'text') +
       '</div></div>' +
-      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.1'),
+      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.2'),
     f || (game ? 'resume' : 'new')
   );
 }
@@ -940,7 +940,7 @@ function confirmBox(title, sub, cancel, yes) {
 }
 function dispatch(a, d = 1) {
   if (a === 'duel') {
-    location.href = './dva.html';
+    location.href = './parta.html';
     return;
   }
   if (a === 'sound') {
