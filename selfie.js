@@ -159,7 +159,7 @@ const Selfie = (() => {
         finish = callback;
         animal = i;
         editor();
-      } catch {
+      } catch (e) {
         if (generation === id) callback(null);
       } finally {
         URL.revokeObjectURL(url);
@@ -167,11 +167,12 @@ const Selfie = (() => {
     };
     input.click();
   }
-  box.onclose = () => {
+  // The TV only draws portraits and has no photo dialog.
+  if (box) box.onclose = () => {
     const send = finish,
       result = box.returnValue === 'save' && canvas ? crop() : undefined;
     contacts.clear();
-    $('preview').replaceChildren();
+    $('preview').textContent = '';
     img = canvas = finish = null;
     if (send && result !== undefined) send(result);
   };

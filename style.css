@@ -1231,6 +1231,20 @@ header .logo {
 .tv .oops > g {
   animation: none;
 }
+/* Two ways to play with phones. A TV runs the room, a phone cannot show the TV screen. */
+.modes { display:flex; justify-content:space-between; width:100%; }
+.home .stack .modes { margin-top:1.1em; }
+.home .stack .modes .pair { width:48%; margin-top:0; font-size:1.7em; padding:.3em .5em; min-height:2.7em; }
+.tv .modes [data-act='duel'] { display:none; }
+.tv .home .stack .modes .pair { width:100%; }
+.home .stack { width:36em; }
+@media (max-aspect-ratio:6/5) {
+  .home .stack { width:80em; }
+  .home .stack .modes { margin-top:3.6em; }
+  .modes [data-act='tv'] { display:none; }
+  .home .stack .modes .pair { width:100%; font-size:4.7em; min-height:2.22em; }
+}
+.ans.no.faint { opacity:.6; }
 /* A second phone can join from the web edition. */
 .home .stack .pair { margin-top:.76em; }
 .home .stack .sub { margin-top:.8em; }

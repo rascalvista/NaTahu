@@ -1,7 +1,8 @@
 // Only handle game files under this project's own Pages scope.
 const prefix='na-tahu:'+self.registration.scope+':';
-const release=prefix+'49ca61e81e8b6a02';
+const release=prefix+'b6feeb5ece6f0c45';
 const files=[
+ 'tv.html','tv.css','tv.js','tvhra.js','spojeni.js','nespi.js','hlasuj.html','hlasuj.css','hlasuj.js','klid.mp4',
  'mobily.webmanifest','obtiznost.js','dva.html','parta.html','parta.js','parta.css','zvirata.js','pravidla.js','selfie.js','vendor/qr.min.js','vendor/paho.min.js',
  'index.html','game.js','style.css','questions.js','art.js','icon.svg',
  'manifest.webmanifest','fox-192.png','fox-512.png','audio/go.mp3',
@@ -20,14 +21,14 @@ self.addEventListener('activate',event=>{
   keys.filter(k=>k.startsWith(prefix)&&k!==release).map(k=>caches.delete(k))
  )).then(()=>self.clients.claim()));
 });
-// Some TV and mobile browsers request the MP3 tracks a few bytes at a time.
-function sliceAudio(response,match){
+// Some TV and mobile browsers request media files a few bytes at a time.
+function sliceMedia(response,match,type){
  return response.arrayBuffer().then(buffer=>{
   const from=Number(match[1]),size=buffer.byteLength;
   const to=match[2]?Math.min(Number(match[2]),size-1):size-1;
   if(from>to)return new Response(null,{status:416,headers:{'Content-Range':'bytes */'+size}});
   return new Response(buffer.slice(from,to+1),{status:206,headers:{
-   'Content-Type':'audio/mpeg','Content-Length':String(to-from+1),
+   'Content-Type':type,'Content-Length':String(to-from+1),
    'Accept-Ranges':'bytes','Content-Range':'bytes '+from+'-'+to+'/'+size
   }});
  });
@@ -42,6 +43,7 @@ self.addEventListener('fetch',event=>{
  event.respondWith(caches.open(release).then(cache=>cache.match(url.href)).then(res=>{
   if(!res)return fetch(req);
   const bytes=/^bytes=(\d+)-(\d*)$/i.exec(req.headers.get('Range')||'');
-  return bytes&&url.pathname.endsWith('.mp3')?sliceAudio(res,bytes):res;
+  const type=url.pathname.endsWith('.mp3')?'audio/mpeg':url.pathname.endsWith('.mp4')?'video/mp4':null;
+  return bytes&&type?sliceMedia(res,bytes,type):res;
  }).catch(()=>fetch(req)));
 });

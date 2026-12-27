@@ -2,7 +2,11 @@
 
 [Spustit kvíz](https://rascalvista.github.io/NaTahu/) · [Otázky ve formátu CSV](Na-tahu.csv)
 
-Český domácí kvíz v prohlížeči bez účtu. U jedné obrazovky hrají offline jeden až čtyři týmy. Na vlastních telefonech se přes internet spojí dva až deset hráčů, včetně zakladatele hry.
+Český domácí kvíz v prohlížeči bez účtu. Hrát se dá třemi způsoby:
+
+- **TV + telefony** · otázky běží na televizi nebo notebooku, až deset lidí hlasuje z telefonů
+- **Hra na mobilech** · dva až deset hráčů, každý na svém telefonu, bez televize
+- **Jedna obrazovka** · jeden až čtyři týmy s jedním ovladačem, i offline
 
 ## Obtížnost
 
@@ -10,7 +14,7 @@ V nabídce **Nová hra** zvolte řádek **Obtížnost**. Při hře na telefonech
 
 | Volba | Co vás čeká |
 | --- | --- |
-| Původní mix | 300 otázek napříč obtížnostmi ve stejném poměru témat jako ve verzi 1.2. V tématech zůstává dostupný i užší Rodinný mix. |
+| Mix | 300 otázek napříč obtížnostmi ve stejném poměru témat jako ve verzi 1.2. V tématech zůstává dostupný i užší Rodinný mix. |
 | Dětská | Běžné situace, příroda, pohádky a úlohy pro děti přibližně od devíti let. |
 | Střední | Všeobecný přehled pro společné hraní. |
 | Těžší | Podrobnější znalosti a možnosti, které se snadno spletou. |
@@ -18,13 +22,31 @@ V nabídce **Nová hra** zvolte řádek **Obtížnost**. Při hře na telefonech
 
 Každá ze čtyř obtížností obsahuje 150 otázek, po 15 z každého tématu. Celkem je v sadě 600 různých zadání. Otázky z původního mixu jsou součástí tohoto počtu. Na jedné obrazovce se počítá počet otázek na tým. Pokud vybrané téma nestačí, zkraťte hru nebo zvolte všechna témata. Rekordy pro jednoho hráče se evidují podle obtížnosti.
 
+## TV + telefony
+
+1. Na televizi otevřete [hlavní menu](https://rascalvista.github.io/NaTahu/) a zvolte **TV + telefony**, nebo rovnou [tv.html](https://rascalvista.github.io/NaTahu/tv.html). Objeví se QR kód a PIN.
+2. Hráči kód načtou foťákem, nebo na telefonu zvolí **Hra na mobilech** a zadají PIN. Vyberou si zvířátko, případně přezdívku a fotku. Přidat se jde i během hry.
+3. První připojený je **kapitán**. Z telefonu nastaví hru, spustí ji a posouvá na další otázku. Všechno jde ovládat i ovladačem. Když kapitán vypadne, zastoupí ho další hráč.
+4. Otázka je na televizi, na telefonu jsou odpovědi A až D. Volbu jde měnit, dokud běží čas. Po posledním hlasu se na televizi i telefonech spustí závěrečný odpočet tří sekund, a to i při hře bez limitu. Kratší zbývající čas se neprodlužuje. Během pauzy nejde hlasovat ani otázku uzavřít. Po odhalení odpovědi se ukáže získaný bod a průběžné pořadí. Šipka u zvířátka udává počet míst, o která si hráč polepšil.
+5. Při remíze rozhodne **Rozstřel** jen mezi prvními.
+
+Přibližně po deseti sekundách bez odezvy přestane hra na telefon čekat. Po návratu na stejný odkaz pokračuje se svými body. Z jiného prohlížeče se vrátí tlačítkem **Vrátit se jako…**. Televize si hru průběžně ukládá, takže po obnovení stránky pokračuje se stejným PINem. OK na ovladači hru pozastaví.
+
+Vlastní otázky z CSV nahrajte do telefonu kapitána přes **Otázky**. V čekárně je pak pošle na televizi tlačítkem **Poslat na TV moje otázky**.
+
+### Televize a spořič
+
+Televize LG spouštějí spořič, když se nikdo nedotýká ovladače a nehraje video. Pod hrou proto na televizi běží tiché jednobarevné video `klid.mp4`. Jestli to na vašem modelu stačí, ukáže **Nastavení → Test televize** ([přímý odkaz](https://rascalvista.github.io/NaTahu/tv.html#test)). Test měří i plynulost animací a spojení. Pokud spořič naskakuje, připojte k televizi notebook přes HDMI.
+
+Soubory pro televizi (`tv.js`, `tv.css`, `tvhra.js`, `spojeni.js`, `pravidla.js`) drží syntaxi ES2018 a styly podle Chromia 68, které má webOS 5. Nepoužívejte v nich `?.`, `??`, `gap` ve flexboxu ani `clamp()`.
+
 ## Hra na mobilech
 
-1. Na prvním telefonu otevřete [Hru na mobilech](https://rascalvista.github.io/NaTahu/parta.html) a klepněte na **Založit hru**. Vyberte zvířátko, počet otázek, obtížnost a téma. Klepněte na **Ukázat QR kód a PIN**.
+1. Na prvním telefonu otevřete [Hru na mobilech](https://rascalvista.github.io/NaTahu/parta.html) a klepněte na **Založit hru**. Vyberte zvířátko, počet otázek, čas na odpověď, obtížnost a téma. Klepněte na **Ukázat QR kód a PIN**.
 2. Ostatní načtou QR kód, otevřou sdílený odkaz nebo na úvodní obrazovce mobilní hry zadají šestimístný PIN. Každý si vybere volné zvířátko. Bez přezdívky se hráčům zobrazí jeho název.
 3. Zakladatel zkontroluje seznam hráčů a klepne na **Spustit hru**. Na všech telefonech se objeví stejná otázka. Každý odpoví na svém telefonu. Správná odpověď má hodnotu jednoho bodu bez časového bonusu.
-4. Výsledek se odkryje po poslední odpovědi. Zakladatel může po své odpovědi vyhodnotit otázku dřív. Ve dvojici potvrdí pokračování oba, ve větší skupině pokračuje zakladatel. Pořadí najdete vpravo nahoře. Po vyhodnocení uvidíte také tipy ostatních.
-5. Po poslední otázce může zakladatel vrátit celou skupinu do čekárny a spustit novou hru.
+4. Výsledek se odkryje po poslední odpovědi, nebo když vyprší čas. Po přibližně deseti sekundách bez spojení se na hráče přestane čekat i při potvrzení další otázky ve dvojici. Zakladatel může po své odpovědi vyhodnotit otázku dřív. Ve dvojici potvrdí pokračování oba, ve větší skupině pokračuje zakladatel. Pořadí najdete vpravo nahoře. Po vyhodnocení uvidíte také tipy ostatních.
+5. Při remíze může zakladatel spustit **Rozstřel** mezi prvními. Potom vrátí celou skupinu do čekárny a spustí novou hru.
 
 [Galerii všech deseti avatarů](https://rascalvista.github.io/NaTahu/parta.html#avatary) otevřete bez dalších hráčů. Přepněte výraz a klepnutím na zvíře si ho vyberte. U části otázek lze po vyhodnocení rozbalit vysvětlení tlačítkem **Proč?**.
 
@@ -40,9 +62,9 @@ Originál zůstává na zařízení. Po startu hry se ostatním hráčům posíl
 
 ### Připojení
 
-Zakladatel hru řídí ze svého telefonu. Nechte na něm hru otevřenou. Při výpadku se vraťte do původní karty, případně ji obnovte. Čekárna bez aktivity vyprší po 12 minutách, hra po 45 minutách. Používají se pouze vestavěné otázky.
+Zakladatel hru řídí ze svého telefonu. Nechte na něm hru otevřenou. Při výpadku se vraťte do původní karty, znovu načtěte QR kód, nebo na úvodní obrazovce klepněte na **Vrátit se do hry**. Prohlížeče, které to umí, během hry nezhasínají displej. Čekárna bez aktivity vyprší po 12 minutách, hra po 45 minutách. Používají se pouze vestavěné otázky.
 
-Zprávy přenáší [veřejná služba EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker) přes zabezpečený WebSocket na portu 8084. Dostupnost služby není zaručena. Pokud připojení vázne, zkuste přepnout síť. Prohlížeče odvozují z PINu adresu místnosti a klíč pro šifrování zpráv pomocí AES-GCM. Výřezy se navíc šifrují pro každou dvojici zařízení zvlášť pomocí klíče dohodnutého přes ECDH. Zprávy se posílají s vypnutým příznakem retain. Provoz nevyžaduje vlastní server. Knihovny Eclipse Paho a QR Code Generator se načítají z tohoto projektu. [Licence knihoven](vendor/LICENSE.txt)
+Zprávy v obou hrách s telefony přenáší [veřejná služba EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker) přes zabezpečený WebSocket na portu 8084. Dostupnost služby není zaručena. Pokud připojení vázne, zkuste přepnout síť. Prohlížeče odvozují z PINu adresu místnosti a klíč pro šifrování zpráv pomocí AES-GCM. PINy her řízených televizí začínají číslicí 5 až 9, u hry na mobilech 1 až 4. Výřezy se navíc šifrují pro každou dvojici zařízení zvlášť pomocí klíče dohodnutého přes ECDH. Zprávy se posílají s vypnutým příznakem retain. Provoz nevyžaduje vlastní server. Kdo má vlastní MQTT server, změní adresu `BROKER` v `spojeni.js` (TV + telefony) a v `parta.js` (hra na mobilech). Knihovny Eclipse Paho a QR Code Generator se načítají z tohoto projektu. [Licence knihoven](vendor/LICENSE.txt)
 
 ## Ovládání u jedné obrazovky
 
@@ -58,7 +80,7 @@ Zprávy přenáší [veřejná služba EMQX](https://www.emqx.com/en/mqtt/public
 Každý tým dostane 3, 5, 10 nebo 15 otázek. Výběr upřednostňuje dosud neviděná zadání. Když jich zbývá málo, doplní je nejdéle nehrané otázky. V jedné partii se otázky neopakují.
 
 - **Klasika** přidává bod za správnou odpověď. Chybná odpověď je za nulu.
-- **Soutěž** přidává bod za správnou odpověď a dva body za správnou odpověď v posledním kole. Za chybu tým žádné body neztrácí.
+- **Soutěž** přidává bod za správnou odpověď a dva body v posledním kole. Když tým chybuje, může další tým otázku ukrást za jeden bod. Vybírá ze zbývajících tří možností.
 - **Na čas** dává na odpověď 20 sekund. Správná odpověď je za bod. Při pauze čas neběží.
 
 V případě remízy si mohou nejlepší týmy zahrát rozstřel po jedné otázce za bod, pokud v sadě zbývá dost otázek. V sólu se rekord počítá zvlášť pro každou kombinaci režimu, délky a sady.

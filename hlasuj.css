@@ -1,0 +1,209 @@
+/* Phone as a voting device. The question stays on the TV. */
+#duel {
+  user-select: none;
+}
+#duel #back {
+  justify-self: start;
+}
+#score {
+  justify-self: end;
+  font-size: 1.15rem;
+  font-weight: 760;
+  color: var(--accent);
+  white-space: nowrap;
+}
+#duel .bigme {
+  width: min(54vw, 28vh, 220px);
+  margin: 0 auto;
+}
+#duel .votes {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-auto-rows: 1fr;
+  gap: 12px;
+  width: calc(100% - 26px);
+  max-height: 640px;
+}
+#duel .vote {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5em;
+  min-height: 62px;
+  padding: 0.3em 1.3em;
+  text-align: left;
+  font-size: clamp(1.15rem, 5.4vw, 1.7rem);
+  font-weight: 720;
+  line-height: 1.12;
+  letter-spacing: -0.012em;
+  color: #fff;
+  -webkit-text-fill-color: currentColor;
+}
+.vote:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skew(-9deg);
+  border: 3px solid var(--lilac);
+  transition: background 0.1s;
+}
+.vote b {
+  font-size: 2.1em;
+  min-width: 1.15em;
+  flex-shrink: 0;
+  font-weight: 850;
+}
+.vote span {
+  overflow-wrap: anywhere;
+}
+.vote .icon {
+  margin-left: auto;
+  stroke-width: 3.4;
+  flex-shrink: 0;
+}
+/* The chosen answer is white on purpose. Lime means correct, coral means wrong. */
+#duel .vote[aria-pressed='true'],
+#duel .vote.yes,
+#duel .vote.no {
+  color: var(--bg);
+}
+.vote[aria-pressed='true']:before {
+  background: #fff;
+  border-color: #fff;
+}
+.vote.yes:before {
+  background: var(--lime);
+  border-color: var(--lime);
+}
+.vote.no:before {
+  background: var(--miss);
+  border-color: var(--miss);
+}
+.vote.faded {
+  opacity: 0.45;
+}
+#duel .vote:active:not(:disabled) {
+  transform: scale(0.985);
+}
+#duel .topline {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-weight: 700;
+  color: var(--dim);
+  min-height: 1.4em;
+}
+.topline #sec {
+  color: #fff;
+  font-weight: 820;
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+#duel .timeline {
+  height: 6px;
+  background: #4d1f68;
+}
+.timeline i {
+  display: block;
+  height: 100%;
+  background: var(--lime);
+  transform-origin: left center;
+}
+#duel .votenote {
+  min-height: 2.9em;
+  color: var(--dim);
+}
+#duel .votenote .simple {
+  font-size: 0.95rem;
+}
+#duel .verdict {
+  font-size: clamp(2.2rem, 12vw, 3.6rem);
+  font-weight: 860;
+  letter-spacing: -0.045em;
+}
+#duel .verdict.good {
+  color: var(--lime);
+}
+#duel .verdict.wrong {
+  color: var(--miss);
+}
+#duel .truth {
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: 14px 18px;
+  border: 2px solid var(--lime);
+  border-radius: 10px;
+  font-size: 1.3rem;
+  font-weight: 740;
+}
+.truth b {
+  color: var(--lime);
+  margin-right: 0.45em;
+}
+#duel .captain {
+  max-width: 27rem;
+  margin: 0 auto;
+  display: grid;
+  gap: 14px;
+}
+#duel .return {
+  display: grid;
+  gap: 8px;
+  max-width: 26rem;
+  margin: 0 auto;
+}
+.return button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px;
+  border: 2px solid var(--guide);
+  border-radius: 12px;
+  color: var(--guide);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.return .face {
+  width: 46px;
+  height: auto;
+}
+#duel .crew {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.crew button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1.5px solid #683984;
+  border-radius: 18px;
+  color: var(--animal);
+  font-size: 0.95rem;
+}
+.crew .icon {
+  width: 0.8em;
+}
+@media (min-width: 720px) and (orientation: landscape) {
+  #duel .votes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  #duel .votes {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 20px;
+  }
+  #duel .vote {
+    min-height: 48px;
+  }
+  #duel header {
+    height: 34px;
+  }
+}

@@ -9,6 +9,7 @@
   const dialog = document.getElementById('exit'),
     bigView = document.getElementById('bigView');
   const KEY = 'nt.parta.v3',
+    BACK = 'nt.parta.zpet',
     BROKER = 'wss://broker.emqx.io:8084/mqtt';
   const topics = ['Všechna témata', 'Rodinný mix', ...new Set(questions.map((q) => q[0]))];
   const counts = [3, 5, 10, 15],
@@ -16,7 +17,9 @@
     validPin = /^[1-9]\d{5}$/;
   const hex = (a) => Array.from(a, (x) => x.toString(16).padStart(2, '0')).join('');
   const randomId = () => hex(crypto.getRandomValues(new Uint8Array(12)));
-  const newPin = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+  const newPin = () => String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 400000));
+  // PINs starting with 5–9 belong to rooms run by a TV.
+  const tvPin = (pin) => /^[5-9]\d{5}$/.test(pin);
   const idx = (v, max) => Number.isInteger(v) && v >= 0 && v < max;
   const identity = (v) => typeof v === 'string' && /^[a-f0-9]{24}$/.test(v);
   const html = (v) =>
@@ -49,6 +52,7 @@
     count = 10,
     topic = 0,
     level = 0,
+    seconds = 0,
     renderKey = '',
     lastHeard = 0,
     lastSent = 0,
@@ -110,13 +114,20 @@
     if (net.textContent !== msg) net.textContent = msg;
     net.className = kind;
   }
+  // The room survives a closed tab, so scanning the code again returns the same player.
+  function lastRoom() {
+    const r = read(BACK, null);
+    return r && validPin.test(r.pin) && identity(r.id) && r.data && Date.now() - r.savedAt < 45 * 60000 ? r : null;
+  }
   function home() {
     status();
+    const unfinished = lastRoom();
     show(
       'home',
       foxOwl() +
         '<h1>Hra na mobilech</h1><p class="intro">2–10 hráčů · Každý na svém telefonu</p>' +
-        button('create', 'Založit hru') +
+        (unfinished ? button('return', 'Vrátit se do hry ' + unfinished.pin.slice(0, 3) + ' ' + unfinished.pin.slice(3)) : '') +
+        button('create', 'Založit hru', !!unfinished) +
         '<label class="divider" for="pin">Mám PIN</label><form id="join"><input id="pin" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="7" placeholder="000000" autocomplete="off" enterkeyhint="go" aria-label="Šestimístný PIN" required><button class="bigBtn outline" id="joinBtn" disabled>Připojit se</button></form>' +
         simple('album', 'Prohlédnout všech 10 avatarů') +
         '<p class="light">Všichni hráči potřebují připojení k internetu.</p>'
@@ -233,7 +244,7 @@
     }
     return a;
   }
-  function deal(t, n, grade) {
+  function deal(t, n, grade, used = []) {
     const seen = read('natahu1', []),
       hist = new Map((Array.isArray(seen) ? seen : []).map((s, i) => [s, i]));
     const pool = shuffle(
@@ -242,6 +253,7 @@
         .filter(
           (i) =>
             Difficulty.matches(questions[i], grade) &&
+            !used.includes(i) &&
             (t === 0 || (t === 1 ? questions[i][6] === '1' : questions[i][0] === topics[t]))
         )
     );
@@ -249,15 +261,15 @@
     const age = (i) => hist.get(questions[i][1]) ?? -1;
     pool.sort((a, b) => age(a) - age(b));
     const result = [],
-      used = new Set();
+      lap = new Set();
     while (result.length < n) {
-      let i = pool.findIndex((v) => age(v) === age(pool[0]) && !used.has(questions[v][0]));
+      let i = pool.findIndex((v) => age(v) === age(pool[0]) && !lap.has(questions[v][0]));
       if (i < 0) {
-        used.clear();
+        lap.clear();
         i = 0;
       }
       const q = pool.splice(i, 1)[0];
-      used.add(questions[q][0]);
+      lap.add(questions[q][0]);
       result.push([q, shuffle([0, 1, 2, 3])]);
     }
     return result;
@@ -272,6 +284,8 @@
     if (R) {
       R.savedAt = Date.now();
       save(KEY, R, true);
+      // The photo stays in this tab only.
+      save(BACK, { ...R, picture: null });
     }
   }
   // The relay is public. Do not send PINs, private questions or plaintext moves.
@@ -366,6 +380,10 @@
               failures = 0;
               connected = true;
               joinedAt = Date.now();
+              // After a host outage allow clients to announce themselves again.
+              if (isHost()) R.data.players.forEach((p) => {
+                if (!p.away) peers.set(p.id, joinedAt);
+              });
               sendState(true);
               update();
             },
@@ -520,20 +538,22 @@
           '<div class="photoActions"><button data-go="camera"><svg viewBox="0 0 24 24" class="icon"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg> Vyfotit se</button><button data-go="gallery">Vybrat fotku</button><button data-go="clear" hidden>Smazat</button></div>' +
           '<p class="light" id="photoLine" hidden></p>' +
           (host
-            ? '<fieldset class="opts"><legend>Počet otázek</legend><div class="steps">' +
+            ? '<div class="opts filters"><div><label for="count">Otázek</label><select id="count">' +
               counts
-                .map(
-                  (n) =>
-                    '<button type="button" data-go="n' +
-                    n +
-                    '" aria-pressed="' +
-                    (count === n) +
-                    '">' +
-                    n +
-                    '</button>'
-                )
+                .map((n) => '<option' + (count === n ? ' selected' : '') + '>' + n + '</option>')
                 .join('') +
-              '</div></fieldset>' +
+              '</select></div><div><label for="seconds">Na odpověď</label><select id="seconds">' +
+              Party.LIMITS.map(
+                (n) =>
+                  '<option value="' +
+                  n +
+                  '"' +
+                  (seconds === n ? ' selected' : '') +
+                  '>' +
+                  (n ? n + ' s' : 'Bez limitu') +
+                  '</option>'
+              ).join('') +
+              '</select></div></div>' +
               '<div class="opts filters"><div><label for="level">Obtížnost</label><select id="level">' +
               Difficulty.labels
                 .map(
@@ -572,6 +592,8 @@
           themes.options[1].hidden = !!level;
         }
         themes.onchange = (e) => (topic = Number(e.target.value));
+        byId('count').onchange = (e) => (count = Number(e.target.value));
+        byId('seconds').onchange = (e) => (seconds = Number(e.target.value));
         byId('level').onchange = configure;
         configure();
       }
@@ -769,7 +791,8 @@
         (wins.length === 1 ? '<div class="champion">' + avatar(wins[0], 'yay', true) + '</div>' : '') +
         ranking(d, false) +
         (isHost()
-          ? button('rematch', 'Další hra se stejnou partou', false, !available())
+          ? (wins.length > 1 ? button('tie', 'Rozstřel', false, !available()) : '') +
+            button('rematch', 'Další hra se stejnou partou', wins.length > 1, !available())
           : '<p class="light">Další hru může založit ' + label(d.players[0]) + '.</p>') +
         simple('leave', 'Odejít ze hry')
     );
@@ -789,8 +812,10 @@
           : myPick?.match === d.match && myPick?.round === d.round
             ? myPick.value
             : -1;
-    const locked = shown || mine >= 0 || me.pick !== -1,
-      done = d.players.filter((p) => p.pick !== -1).length;
+    const plays = Party.plays(d, me),
+      crew = d.players.filter((p) => Party.plays(d, p) && (!p.away || p.pick !== -1));
+    const locked = shown || mine >= 0 || me.pick !== -1 || !plays,
+      done = crew.filter((p) => p.pick !== -1).length;
     // Keep the answer being touched in place when a different player locks in.
     const key = [
       d.match,
@@ -802,16 +827,17 @@
       available(),
       !!R.pending,
       d.players.length,
+      crew.length,
     ].join('/');
     if (!shown && page === 'play' && promptKey === key) {
-      screen.querySelector('.progressNote b').textContent = done + ' / ' + d.players.length + ' hotovo';
-      screen.querySelector('.meterLine i').style.width = (100 * done) / d.players.length + '%';
+      screen.querySelector('.progressNote b').textContent = done + ' / ' + crew.length + ' hotovo';
+      screen.querySelector('.meterLine i').style.width = (100 * done) / crew.length + '%';
       return;
     }
     promptKey = key;
     const header =
       '<div class="matchBar">' +
-      avatar(me, shown ? (order[me.pick] === 0 ? 'yay' : 'oops') : '') +
+      avatar(me, shown && plays ? (order[me.pick] === 0 ? 'yay' : 'oops') : '') +
       '<div><b>' +
       label(me) +
       '</b><small>' +
@@ -820,9 +846,7 @@
       (me.points === 1 ? 'bod' : me.points >= 2 && me.points <= 4 ? 'body' : 'bodů') +
       '</small></div>' +
       '<span class="counter">' +
-      (d.round + 1) +
-      ' / ' +
-      d.n +
+      (d.extra ? 'Rozstřel' : d.round + 1 + ' / ' + d.n) +
       '</span><button data-go="ranks" aria-label="Hráči a skóre"><svg class="icon" viewBox="0 0 24 24"><path d="M2 21V10H9V21M9 21V3H15V21M15 21V13H22V21Z M2 21H22"/></svg>' +
       d.players.length +
       '</button></div>';
@@ -858,11 +882,13 @@
     let foot = '';
     if (shown) {
       foot =
-        '<div class="result"><strong>' +
-        (me.pick < 0 ? 'Bez odpovědi' : order[me.pick] === 0 ? 'Správně! +1' : 'Vedle!') +
+        '<div class="result"><strong class="' +
+        (plays ? (order[me.pick] === 0 ? 'good' : 'wrong') : '') +
+        '">' +
+        (!plays ? 'Rozstřel' : me.pick < 0 ? 'Bez odpovědi' : order[me.pick] === 0 ? 'Správně! +1' : 'Vedle!') +
         '</strong><button data-go="ranks">Kdo co tipoval?</button></div>';
       if (q[7]) foot += '<details class="reason"><summary>Proč?</summary><p>' + html(q[7]) + '</p></details>';
-      const last = d.round + 1 === d.n;
+      const last = d.extra || d.round + 1 === d.n;
       if (d.pair || isHost()) {
         if (!me.ready && !R.pending)
           foot += button('next', last ? 'Výsledky' : 'Další otázka', false, !available());
@@ -872,17 +898,23 @@
             (isHost() ? simple('force', 'Pokračovat bez čekání') : '');
       } else foot += '<p class="light">Pokračuje ' + label(d.players[0]) + '.</p>';
     } else {
-      const hint = R.pending ? 'Odesílám…' : locked ? 'Odpověď uložena' : 'Vyber odpověď';
+      const hint = !plays
+        ? 'O vítězi rozhodnou ' + crew.map(label).join(' a ')
+        : R.pending
+          ? 'Odesílám…'
+          : locked
+            ? 'Odpověď uložena'
+            : 'Vyber odpověď';
       foot =
         '<div class="progressNote"><span>' +
         (available() ? hint : 'Obnovuji spojení…') +
-        '</span><b>' +
+        '</span><em id="left"></em><b>' +
         done +
         ' / ' +
-        d.players.length +
+        crew.length +
         ' hotovo</b></div>' +
         '<div class="meterLine"><i style="width:' +
-        (100 * done) / d.players.length +
+        (100 * done) / crew.length +
         '%"></i></div>' +
         (isHost() && locked ? simple('close', 'Vyhodnotit dřív') : '');
     }
@@ -902,6 +934,15 @@
         '</div>',
       true
     );
+    countdown();
+  }
+  function countdown() {
+    const el = byId('left'),
+      d = R?.data;
+    if (!el || d?.phase !== 'ask' || !d.sec) return;
+    const n = Math.min(d.sec, Math.max(0, Math.ceil((R.endsAt - Date.now()) / 1000)));
+    el.textContent = n + ' s';
+    el.className = n <= 5 ? 'hurry' : '';
   }
   function update() {
     if (!R || closing) return;
@@ -996,15 +1037,24 @@
       }
       clearTimeout(timeoutHandle);
       timeoutHandle = 0;
-      send({ kind: 'state', data: Party.snapshot(R.data) });
+      send({ kind: 'state', data: { ...Party.snapshot(R.data), left: Math.max(0, (R.endsAt || 0) - Date.now()) } });
     } else {
       send({ kind: 'hello', ack: R.data?.rev ?? -1, action: R.pending });
     }
     lastSent = Date.now();
     persist();
   }
+  // The host's clock decides. Everyone else counts down from the last message.
+  function startClock() {
+    const d = R.data,
+      id = d.match + '/' + d.round;
+    if (!isHost() || d.phase !== 'ask' || !d.sec || R.clock === id) return;
+    R.clock = id;
+    R.endsAt = Date.now() + d.sec * 1000 + 300;
+  }
   function changed() {
     activity = Date.now();
+    if (R.data) startClock();
     persist();
     update();
     sendState();
@@ -1028,6 +1078,11 @@
         d.rev++;
       } else R.pending = m;
     } else if (isHost()) {
+      if (kind === 'tie') {
+        const used = R.deck.map((x) => x[0]);
+        const extra = deal(d.t, 1, d.level, used)[0] || deal(0, 1, d.level, used)[0] || deal(0, 1, 0, used)[0];
+        if (extra) R.deck[d.round + 1] = extra;
+      }
       if (!Party.apply(d, R.id, m, R.deck)) return;
     } else {
       if (kind === 'pick') myPick = R.myPick = m;
@@ -1115,6 +1170,7 @@
       d = m.data;
     lastHeard = Date.now();
     if (prev && d.rev < prev.rev) return;
+    if (d.phase === 'ask' && d.sec) R.endsAt = lastHeard + (Number(d.left) || 0);
     R.other = m.from;
     const was = self();
     if (!prev || d.rev !== prev.rev) activity = lastHeard;
@@ -1182,6 +1238,7 @@
     if (!window.Paho || !window.crypto?.subtle)
       return endNotice('Připojení není dostupné', 'Otevři hru v běžném prohlížeči přes HTTPS.');
     R = record;
+    Nespi.hold(true);
     activity = Date.now();
     myPick = R.myPick || null;
     if (isHost()) {
@@ -1189,6 +1246,10 @@
       level = R.level;
       topic = R.topic;
       count = R.count;
+      seconds = R.sec || 0;
+      // Give a returning host a full clock instead of closing the question at once.
+      R.clock = null;
+      if (R.data) startClock();
     }
     if (R.data && !self()) {
       chosen = R.chosen ?? 1;
@@ -1203,7 +1264,7 @@
       deviceKey = k;
       if (isHost()) {
         if (!R.data)
-          R.data = Party.create(R.id, R.chosen, R.draft, R.topic, R.count, R.pub, !!R.picture, R.level);
+          R.data = Party.create(R.id, R.chosen, R.draft, R.topic, R.count, R.pub, !!R.picture, R.level, R.sec);
         R.data.players.forEach((p) => peers.set(p.id, Date.now()));
       }
       persist();
@@ -1214,6 +1275,12 @@
   }
   function enter(me, pin) {
     if (R || !validPin.test(pin)) return;
+    if (me === 1 && tvPin(pin)) {
+      location.href = './hlasuj.html#' + pin;
+      return;
+    }
+    const known = me === 1 && lastRoom();
+    if (known && known.pin === pin) return begin({ ...known, pending: null });
     if (me === 1) {
       chosen = 1;
       nick = '';
@@ -1225,6 +1292,7 @@
       topic,
       count,
       level,
+      sec: seconds,
       id: randomId(),
       other: null,
       pending: null,
@@ -1251,6 +1319,8 @@
     changed();
   }
   function clearRoom() {
+    // Leaving a form must not forget a room that is still open elsewhere.
+    const kept = R ? null : read(BACK, null);
     clearTimeout(timeoutHandle);
     timeoutHandle = 0;
     closeLink();
@@ -1266,6 +1336,8 @@
     closing = false;
     play(null);
     save(KEY, null, true);
+    save(BACK, kept);
+    Nespi.hold(false);
     status();
     pendingDialog = null;
     if (bigView.open) bigView.close();
@@ -1340,6 +1412,10 @@
     if (!btn || btn.disabled || closing) return;
     const k = btn.dataset.go;
     if (k === 'home') return home();
+    if (k === 'return') {
+      const r = lastRoom();
+      return r ? begin({ ...r, pending: null }) : home();
+    }
     if (k === 'create') return playerForm(true);
     if (k === 'album') return album();
     if (k.startsWith('mood')) return expression(+k.slice(4));
@@ -1364,13 +1440,6 @@
       playerForm(!R);
       return;
     }
-    if (/^n\d+$/.test(k)) {
-      count = Number(k.slice(1));
-      screen
-        .querySelectorAll('.steps button')
-        .forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-      return;
-    }
     if (k === 'make') return enter(0, newPin());
     if (k === 'join') return register();
     if (k === 'share') return share();
@@ -1388,7 +1457,7 @@
       return;
     }
     if (k === 'start' && isHost()) return start();
-    if (k === 'next' || k === 'rematch' || k === 'forget') return act(k);
+    if (k === 'next' || k === 'rematch' || k === 'tie' || k === 'forget') return act(k);
     if (k === 'ranks') return showRanks();
     if (k.startsWith('remove') && isHost()) {
       const who = Party.find(R.data, k.slice(6));
@@ -1437,18 +1506,26 @@
           drop(p.id, 'removed');
           continue;
         }
-        if (p.away !== missing > 28000) {
+        if (p.away !== (missing > 10000)) {
           p.away = !p.away;
           d.rev++;
           changedStatus = true;
         }
       }
-      if (changedStatus) sendState();
+      if (changedStatus) {
+        Party.settle(d, R.deck);
+        changed();
+      }
+      if (d.phase === 'ask' && d.sec && now >= R.endsAt) {
+        Party.expire(d);
+        changed();
+      }
       if (now - lastSent > 5200 && d.players.length > 1) sendState(true);
     } else if (connected) {
-      if (now - lastSent > (R.pending ? 1700 : R.data ? 6100 : 2300)) sendState(true);
+      if (now - lastSent > (R.pending ? 1700 : R.data ? 3000 : 2300)) sendState(true);
       if (R.other && now - Math.max(lastHeard, joinedAt) > 38000) connect();
     }
+    countdown();
     update();
   }, 550);
   function wake() {

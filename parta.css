@@ -448,9 +448,10 @@ dialog form button:last-child:before {
 #duel .answer.no {
   color: var(--bg);
 }
+/* White on purpose. Lime means correct and coral means wrong, and both are also animal colours. */
 .answer.selected:before {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: #fff;
+  border-color: #fff;
 }
 .answer.yes:before {
   background: var(--lime);
@@ -478,6 +479,12 @@ dialog form button:last-child:before {
 }
 #duel .result strong {
   color: var(--accent);
+}
+#duel .result .good {
+  color: var(--lime);
+}
+#duel .result .wrong {
+  color: var(--miss);
 }
 #duel .total {
   font-size: clamp(2.2rem, 12vw, 4.5rem);
@@ -1161,4 +1168,16 @@ dialog form {
 #duel .filters select:focus-visible {
   outline: 3px solid white;
   outline-offset: 3px;
+}
+#left,
+#duel .progressNote b {
+  white-space: nowrap;
+}
+#left {
+  font-style: normal;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#left.hurry {
+  color: var(--miss);
 }

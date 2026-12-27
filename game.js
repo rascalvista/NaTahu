@@ -11,7 +11,7 @@ const text = (s) =>
 const pad = (n) => (n < 10 ? '0' : '') + n;
 const modeNames = ['Soutěž', 'Klasika', 'Na čas'];
 const rules = [
-  'Za správnou odpověď získáte bod, v posledním kole dva. Za chybu se body neodečítají.',
+  'Za správnou odpověď je bod, v posledním kole dva. Když tým chybuje, může další tým bod ukrást.',
   'Každá správná odpověď je za jeden bod. Hrajete bez časového limitu.',
   'Na každou otázku máte 20 sekund. Správná odpověď je za bod. Čas se při pauze zastaví.',
 ];
@@ -264,7 +264,7 @@ function footer(note = '') {
   );
 }
 function controls() {
-  return all('button:not(:disabled),input');
+  return all('button:not(:disabled),input').filter((el) => el.offsetParent !== null);
 }
 function aim(el) {
   if (!el) return;
@@ -308,12 +308,17 @@ function menu(f) {
       '<div class="stack">' +
       resume +
       btn('new', 'Nová hra &nbsp;' + icon('next'), 'action slant' + (game ? '' : ' primary')) +
-      (window.embeddedAudio ? '' : btn('duel', 'Hra na mobilech', 'action slant pair')) +
+      (window.embeddedAudio
+        ? ''
+        : '<div class="modes">' +
+          btn('tv', 'TV + telefony', 'action slant pair') +
+          btn('duel', 'Hra na mobilech', 'action slant pair') +
+          '</div>') +
       '<div class="sub row">' +
       btn('rules', icon('help') + 'Pravidla', 'text') +
       btn('library', icon('book') + 'Otázky', 'text') +
       '</div></div>' +
-      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.3.2'),
+      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.4.1'),
     f || (game ? 'resume' : 'new')
   );
 }
@@ -445,7 +450,7 @@ function help() {
       'Za správnou odpověď je bod. Po otázce předejte ovladač dalšímu týmu. V sólu zkuste překonat svůj rekord.',
     ],
     ['Odpověď', 'Vyberte šipkami a potvrďte OK. Čísla 1–4 odpovídají A–D a volbu rovnou potvrdí.'],
-    ['Soutěž', 'Poslední otázka každého týmu je za dva body. Při chybě body neztrácíte.'],
+    ['Soutěž', 'Po chybě může další tým otázku ukrást za bod. Poslední otázka každého týmu je za dva.'],
     ['Rozstřel', 'Při remíze si mohou nejlepší týmy zahrát další kolo. Každá správná odpověď je za bod.'],
   ];
   render(
@@ -629,12 +634,14 @@ function start() {
   play('go');
   ask();
 }
-const team = () => game.order[game.pos],
+// In the contest mode a wrong answer opens the question to the next team, once and for one point.
+const team = () => (game.steal ? game.steal.by : game.order[game.pos]),
   current = () => game.deck[game.pos],
   player = (i) => text(game.opt.names[i]);
 const isShow = () => game.opt.mode === 0 && !game.extra;
 const lastRound = () => isShow() && game.pos >= game.deck.length - game.opt.teams;
 const timed = () => game.opt.mode === 2;
+const canSteal = () => isShow() && game.opt.teams > 1 && !game.steal;
 function ask() {
   const q = current();
   seen = seen.filter((x) => key(x) !== key(q[1]));
@@ -642,6 +649,7 @@ function ask() {
   write('natahu1', seen);
   game.answers = shuffle(q.slice(2, 6));
   game.done = false;
+  game.steal = null;
   game.ms = 20000;
   ignoreOK = Date.now() + 240;
   saved();
@@ -688,7 +696,8 @@ function board() {
     i = team(),
     done = game.done,
     r = game.result;
-  const marker = game.extra ? 'Rozstřel' : lastRound() ? 'Finále ×2' : q[0];
+  const steal = game.steal;
+  const marker = steal ? 'Krade otázku' : game.extra ? 'Rozstřel' : lastRound() ? 'Finále ×2' : q[0];
   const meta =
     '<div class="tag">' +
     player(i) +
@@ -710,10 +719,13 @@ function board() {
         if (v === q[2]) {
           cls = 'yes';
           symbol = icon('tick');
-        } else if (j === r.pick) {
+        } else if (j === r.pick || (steal && j === steal.pick)) {
           cls = 'no';
           symbol = icon('cross');
         } else cls = 'faint';
+      } else if (steal && j === steal.pick) {
+        cls = 'no faint';
+        symbol = icon('cross');
       }
       return (
         '<button class="slant ans ' +
@@ -721,7 +733,7 @@ function board() {
         '" data-act="a' +
         j +
         '" ' +
-        (done ? 'disabled' : '') +
+        (done || (steal && j === steal.pick) ? 'disabled' : '') +
         '><span class="letter">' +
         'ABCD'[j] +
         '</span><span class="word">' +
@@ -740,7 +752,7 @@ function board() {
       '<span class="msg" role="status" style="color:' +
       (r.win ? 'var(--lime)' : 'var(--miss)') +
       '">' +
-      (r.win ? 'Správně!' : r.pick === -1 ? 'Čas vypršel.' : 'Vedle!') +
+      (r.win ? (steal ? 'Ukradeno!' : 'Správně!') : r.pick === -1 ? 'Čas vypršel.' : 'Vedle!') +
       ' ' +
       (r.delta > 0 ? '+' : '') +
       r.delta +
@@ -753,7 +765,13 @@ function board() {
       'action slant next'
     );
   } else {
-    const note = game.extra ? 'Rozhodující otázka' : lastRound() ? 'Dvojnásobek bodů' : '';
+    const note = steal
+      ? player(steal.from) + ' vedle. ' + player(steal.by) + ' může ukrást bod.'
+      : game.extra
+        ? 'Rozhodující otázka'
+        : lastRound()
+          ? 'Dvojnásobek bodů'
+          : '';
     status = '<span class="msg">' + note + '</span>';
     actions = btn('pause', icon('pause') + 'Pauza', 'chip');
   }
@@ -799,10 +817,20 @@ function board() {
 function answer(j) {
   if (state !== 'ask' || game.done) return;
   if (timed() && Date.now() >= until) j = -1;
+  if (game.steal && j === game.steal.pick) return;
   const win = game.answers[j] === current()[2],
-    delta = win ? (lastRound() ? 2 : 1) : 0;
+    delta = win ? (lastRound() && !game.steal ? 2 : 1) : 0;
+  if (!win && canSteal()) {
+    const from = team();
+    game.steal = { from, by: (from + 1) % game.opt.teams, pick: j, value: game.answers[j] };
+    ignoreOK = Date.now() + 600;
+    saved();
+    play('wrong');
+    return board();
+  }
   game.scores[team()] += delta;
   game.result = { pick: j, value: game.answers[j] || '', delta, win };
+  if (game.steal) Object.assign(game.result, { by: game.steal.by, first: game.steal.value });
   game.history.push(game.result);
   game.done = true;
   locked = Date.now() + 350;
@@ -873,7 +901,7 @@ function finish(music = true, f) {
         ? 'Stejné skóre. Každý z lídrů dostane ještě jednu otázku za bod.'
         : 'V sadě už není dost otázek pro rozstřel.'
       : 'Správné odpovědi vítěze: ' +
-        game.history.filter((v, j) => v.win && game.order[j] === best[0]).length;
+        game.history.filter((v, j) => v.win && (v.by === undefined ? game.order[j] : v.by) === best[0]).length;
   const rows = game.scores
     .map((v, i) => i)
     .sort((a, b) => game.scores[b] - game.scores[a])
@@ -943,7 +971,12 @@ function review() {
       '</div><div class="prompt"><h2>' +
       text(q[1]) +
       '</h2></div><div>' +
-      pick('Vaše odpověď', r.value || 'Čas vypršel', r.win ? 'var(--lime)' : 'var(--miss)') +
+      (r.first ? pick(player(game.order[j]), r.first, 'var(--miss)') : '') +
+      pick(
+        r.first ? player(r.by) + ' krade' : 'Vaše odpověď',
+        r.value || 'Čas vypršel',
+        r.win ? 'var(--lime)' : 'var(--miss)'
+      ) +
       (r.win ? '' : pick('Správná odpověď', q[2], 'var(--lime)')) +
       (q[7] ? '<p>' + text(q[7]) + '</p>' : '') +
       '</div><footer>' +
@@ -970,6 +1003,10 @@ function confirmBox(title, sub, cancel, yes) {
   );
 }
 function dispatch(a, d = 1) {
+  if (a === 'tv') {
+    location.href = './tv.html';
+    return;
+  }
   if (a === 'duel') {
     location.href = './parta.html';
     return;
@@ -1111,18 +1148,21 @@ function move(k) {
   if (state === 'review' && horizontal) return dispatch(dir === 1 ? 'nextReview' : 'prevReview');
   if (state === 'ask') {
     const column = matchMedia('(max-aspect-ratio:6/5)').matches;
-    if (act === 'pause') return aim(at(dir > 0 ? 'a0' : 'a3'));
+    // While stealing, one answer is already crossed out. Its neighbour takes over.
+    const aimAnswer = (n) => aim(at('a' + (game.steal && n === game.steal.pick ? (column ? (n + 1) % 4 : n ^ 1) : n)));
+    if (act === 'pause') return aimAnswer(dir > 0 ? 0 : 3);
     if (!/^a[0-3]$/.test(act)) {
       // The grid starts neutral. Honour the first direction on a two-column screen.
-      if (column) return aim(at(dir > 0 ? 'a0' : 'a3'));
-      return aim(at(k === 'ArrowRight' ? 'a1' : k === 'ArrowDown' ? 'a2' : 'a0'));
+      if (column) return aimAnswer(dir > 0 ? 0 : 3);
+      return aimAnswer(k === 'ArrowRight' ? 1 : k === 'ArrowDown' ? 2 : 0);
     }
     const index = Number(act[1]);
     if (column || !horizontal) {
-      const next = index + dir * (column ? 1 : 2);
-      return aim(at(next < 0 || next > 3 ? 'pause' : 'a' + next));
+      let next = index + dir * (column ? 1 : 2);
+      if (column && game.steal && next === game.steal.pick) next += dir;
+      return next < 0 || next > 3 ? aim(at('pause')) : aimAnswer(next);
     }
-    return aim(at('a' + (index ^ 1)));
+    return aimAnswer(index ^ 1);
   }
   if (!nodes.includes(el)) return aim(nodes[0]);
   const box = el.getBoundingClientRect(),

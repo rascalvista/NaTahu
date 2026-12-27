@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Na tahu!" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="theme-color" content="#27033f" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Hlasování · Na tahu!</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="fox-192.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="parta.css" />
+    <link rel="stylesheet" href="hlasuj.css" />
+  </head>
+  <body>
+    <main id="duel" aria-label="Na tahu! Hlasování z telefonu">
+      <header>
+        <button id="back" type="button"></button><span id="brand">NA TAHU<i>!</i></span><span id="score"></span>
+      </header>
+      <section id="screen">
+        <p>Připojuji…</p>
+        <noscript>Pro hraní zapněte JavaScript.</noscript>
+      </section>
+      <div id="net" role="status" aria-live="polite"></div>
+    </main>
+    <dialog id="exit"></dialog>
+    <input type="file" id="camera" accept="image/*" capture="user" hidden />
+    <input type="file" id="gallery" accept="image/*" hidden />
+    <dialog id="photoBox">
+      <h2>Obličej do zvířátka</h2>
+      <div id="preview"></div>
+      <label for="zoom">Posuň fotku prstem a uprav velikost</label>
+      <input id="zoom" type="range" min="1" max="4" value="1" step="0.01" aria-label="Přiblížení" />
+      <p>Výřez se ukáže na televizi. Použij vlastní fotku.</p>
+      <form method="dialog">
+        <button value="save">Použít výřez</button><button value="no">Zrušit</button>
+      </form>
+    </dialog>
+    <script src="obtiznost.js"></script>
+    <script src="art.js"></script>
+    <script src="zvirata.js"></script>
+    <script src="pravidla.js"></script>
+    <script src="selfie.js"></script>
+    <script src="vendor/paho.min.js"></script>
+    <script src="nespi.js"></script>
+    <script src="spojeni.js"></script>
+    <script src="hlasuj.js"></script>
+  </body>
+</html>

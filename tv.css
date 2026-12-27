@@ -1,0 +1,695 @@
+/* TV + phones. Chromium 68: no flex gap, inset, min(), clamp() or aspect-ratio here.
+   Everything that moves uses transform and opacity only. */
+#calm,
+#calm video {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+#calm {
+  z-index: -1;
+}
+#calm video {
+  object-fit: cover;
+}
+html.plain body {
+  font-family: Arial, sans-serif;
+  letter-spacing: -0.01em;
+}
+html.video,
+html.video body {
+  background: transparent;
+}
+#stage {
+  overflow: hidden;
+}
+#stage > header .text {
+  margin-left: -0.8em;
+}
+#banner {
+  position: absolute;
+  left: 50%;
+  top: 0.75em;
+  z-index: 9;
+  font-size: 1.6em;
+  padding: 0.65em 1.5em;
+  border-radius: 2em;
+  background: #fff;
+  color: var(--bg);
+  font-weight: 700;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* Faces */
+.hood {
+  position: relative;
+  display: block;
+}
+.hood > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.hood .portrait {
+  position: absolute;
+  display: block;
+  height: 0;
+  overflow: hidden;
+  border-radius: 50%;
+}
+.hood img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.pic {
+  display: block;
+  flex: none;
+}
+.pic .face {
+  width: 100%;
+  height: 100%;
+}
+
+/* Waiting room */
+.lobby .cols {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  height: 41em;
+}
+.invite {
+  width: 31em;
+  text-align: center;
+}
+.invite .qr {
+  display: block;
+  width: 25em;
+  height: 25em;
+  margin: 0 auto;
+  background: #fff;
+  border-radius: 1.2em;
+}
+.invite .pin {
+  font-size: 4.9em;
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  color: var(--lime);
+  line-height: 1.15;
+  margin-top: 0.16em;
+}
+.invite p {
+  font-size: 1.55em;
+  line-height: 1.35;
+}
+.invite p b {
+  color: #fff;
+  font-weight: 750;
+}
+.room {
+  width: 55em;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.room h2 {
+  font-size: 4em;
+}
+.room .count {
+  color: var(--lime);
+}
+.seats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-gap: 1.1em 0.8em;
+  height: 23.5em;
+  align-content: start;
+}
+.seat {
+  height: 11.2em;
+  text-align: center;
+  color: var(--animal);
+}
+.seat .pic {
+  width: 9em;
+  height: 7.45em;
+  margin: 0 auto;
+}
+.seat strong {
+  display: block;
+  font-size: 1.7em;
+  line-height: 1.2;
+  margin-top: 0.3em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.seat small {
+  display: block;
+  font-size: 1.15em;
+  line-height: 1.25;
+}
+.seat.gone,
+.actor.gone {
+  opacity: 0.35;
+}
+.seat.free {
+  border: 0.16em dashed #683984;
+  border-radius: 1.2em;
+  height: 9.6em;
+}
+.seat.fresh .pic {
+  animation: arrive 0.5s ease-out;
+}
+@keyframes arrive {
+  0% {
+    transform: scale(0.2) rotate(-20deg);
+  }
+  60% {
+    transform: scale(1.12) rotate(4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.room .go {
+  display: flex;
+  align-items: center;
+}
+.room .go .action + .action {
+  margin-left: 1.2em;
+}
+.room .go .action {
+  font-size: 1.95em;
+}
+.lobby .foot b {
+  color: #fff;
+}
+
+/* Settings */
+.tvset .settings {
+  width: 48em;
+}
+.tvset .value span {
+  min-width: 7em;
+  max-width: 13em;
+}
+
+/* Question */
+.board {
+  padding: 1.6em 4.7em 1.2em;
+}
+.tvtimer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0.55em;
+  background: var(--lime);
+  transform-origin: left center;
+}
+.tvtimer.hurry {
+  background: var(--miss);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 5.4em;
+}
+.head > div {
+  width: 22em;
+}
+.head .meter {
+  display: inline-flex;
+  vertical-align: middle;
+  font-size: 2.6em;
+  padding: 0.12em 0.75em;
+  --border: 0.1em;
+}
+.head .tag {
+  width: auto;
+  flex: 1;
+  font-size: 1.7em;
+  color: var(--lilac);
+}
+.head .late {
+  text-align: right;
+  font-size: 1.3em;
+  color: var(--dim);
+  width: 17em;
+}
+.head .late b {
+  color: #fff;
+  letter-spacing: 0.05em;
+}
+#clock {
+  display: inline-block;
+  min-width: 2.2em;
+  margin-left: 0.7em;
+  text-align: center;
+  color: var(--lime);
+  font-weight: 800;
+  font-size: 2.7em;
+  letter-spacing: 0;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+#clock.hurry {
+  color: var(--miss);
+}
+.board .prompt {
+  position: absolute;
+  left: 4.7em;
+  top: 7.2em;
+  width: 90.6em;
+  height: 13.6em;
+  text-align: center;
+}
+.board .prompt h2 {
+  width: 100%;
+  font-size: 6.2em;
+  line-height: 1.08;
+  letter-spacing: -0.029em;
+  font-weight: 740;
+}
+.board .card {
+  position: absolute;
+  width: 43.85em;
+  height: 9.6em;
+  display: flex;
+  align-items: center;
+  line-height: 1.08;
+  /* Room for the tick on the right and for the animals along the lower edge */
+  padding: 0 5.6em 1.3em 3em;
+  transition: opacity 0.35s;
+}
+.board .card .letter {
+  font-size: 4.7em;
+}
+.board .card .word {
+  font-size: 4.3em;
+}
+.board .card .icon {
+  position: absolute;
+  right: 1.5em;
+  top: 1.3em;
+  width: 3.8em;
+  height: 3.8em;
+}
+.board .card.yes {
+  animation: cheer 0.5s ease-out;
+}
+@keyframes cheer {
+  40% {
+    transform: scale(1.05);
+  }
+}
+#cast {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.actor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 9em;
+  text-align: center;
+  will-change: transform;
+  transition:
+    transform 0.75s cubic-bezier(0.3, 0.9, 0.35, 1.12),
+    opacity 0.4s;
+}
+.actor.still {
+  transition: none;
+}
+.actor .pic {
+  width: 6.4em;
+  height: 5.3em;
+  margin: 0 auto;
+  transition: transform 0.25s;
+}
+.actor .pic {
+  position: relative;
+}
+/* A dark disc keeps the fox visible on lime and the hare on coral. */
+.actor .pic:before {
+  content: '';
+  position: absolute;
+  left: 0.35em;
+  top: -0.2em;
+  width: 5.7em;
+  height: 5.7em;
+  border-radius: 50%;
+  background: var(--bg);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.actor .pic .face {
+  position: relative;
+}
+.actor.placed .pic:before {
+  opacity: 1;
+}
+.actor .name {
+  display: flex;
+  justify-content: center;
+  font-size: 1.32em;
+  line-height: 1.25;
+  font-weight: 700;
+  color: var(--animal);
+  white-space: nowrap;
+  transition: opacity 0.25s;
+}
+.actor .name em {
+  font-style: normal;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.actor .name b {
+  color: #fff;
+  margin-left: 0.3em;
+  flex: none;
+}
+.actor .done {
+  position: absolute;
+  right: 0.7em;
+  top: -0.5em;
+  width: 2.3em;
+  height: 2.3em;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--bg);
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    transform 0.2s,
+    opacity 0.2s;
+}
+.actor .done .icon {
+  width: 1.5em;
+  height: 1.5em;
+  margin: 0.4em auto 0;
+  display: block;
+  stroke-width: 4;
+}
+.actor.waits .pic {
+  transform: translateY(0.35em) scale(0.9);
+}
+.actor.waits .name {
+  opacity: 0.6;
+}
+.actor.voted .done {
+  opacity: 1;
+  transform: none;
+}
+.actor.out,
+.actor.placed .name,
+.actor.placed .done {
+  opacity: 0;
+}
+.actor.win .pic {
+  animation: hop 0.55s ease-out 2;
+}
+@keyframes hop {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: translateY(-1.5em) rotate(6deg);
+  }
+}
+.after {
+  position: absolute;
+  left: 4.7em;
+  right: 4.7em;
+  bottom: 1.1em;
+  height: 6.6em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.after .say {
+  flex: 1;
+  min-width: 0;
+  padding-right: 2.5em;
+}
+.after .say strong {
+  display: block;
+  color: var(--lime);
+  font-size: 1.75em;
+  line-height: 1.2;
+}
+.after .say .none {
+  color: #fff;
+}
+.after .say p {
+  font-size: 1.55em;
+  line-height: 1.28;
+  margin-top: 0.2em;
+}
+.after .action {
+  font-size: 1.85em;
+}
+.hint {
+  position: absolute;
+  bottom: 0.9em;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  color: var(--dim);
+  font-size: 1.3em;
+  font-weight: 600;
+}
+
+/* Results */
+.finale .cols {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 43em;
+}
+.finale .left {
+  width: 38em;
+}
+.finale h2 {
+  font-size: 5em;
+  margin: 0.25em 0 0.3em;
+  overflow-wrap: anywhere;
+}
+.finale .champs {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 1.4em;
+}
+.finale .champs .pic {
+  width: 12em;
+  height: 9.9em;
+  margin-right: 1em;
+}
+.finale .champs.crowd .pic {
+  width: 7em;
+  height: 5.8em;
+}
+.finale .stack {
+  width: 26em;
+  margin: 1.6em 0 0 1em;
+  align-self: flex-start;
+}
+.finale .action {
+  font-size: 1.84em;
+}
+.ranks {
+  width: 46em;
+}
+.ranks .rank {
+  padding: 0.75em 0.5em;
+}
+.ranks .pic {
+  width: 6.4em;
+  height: 5.3em;
+  margin: 0 1.3em;
+  font-size: 1em;
+}
+.ranks .pic .face {
+  margin: 0;
+}
+.ranks.many .rank {
+  padding: 0.28em 0.5em;
+}
+.ranks.many .pic {
+  width: 4.6em;
+  height: 3.8em;
+}
+.ranks.many .rank .pic {
+  font-size: 1em;
+}
+.ranks.many .rank span {
+  font-size: 1.9em;
+}
+.ranks.many .rank b {
+  font-size: 2.35em;
+}
+.ranks.many .rank small {
+  font-size: 1.6em;
+}
+
+/* TV check */
+.probe .rows {
+  width: 47em;
+}
+.probe .rows div {
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.65em;
+  padding: 0.62em 0.3em;
+  border-bottom: 0.08em solid #683984;
+}
+.probe .rows b {
+  color: var(--lime);
+  text-align: right;
+}
+.probe .rows .bad {
+  color: var(--miss);
+}
+.probe .side {
+  width: 38em;
+  text-align: center;
+}
+.probe #quietTime {
+  font-size: 9em;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.probe .side p {
+  font-size: 1.5em;
+}
+.probe .side .action {
+  margin-top: 1.4em;
+  font-size: 1.7em;
+}
+.probe #track {
+  height: 6em;
+  position: relative;
+}
+.probe #track .pic {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6.4em;
+  height: 5.3em;
+  will-change: transform;
+}
+#upright {
+  display: none;
+}
+@media (max-aspect-ratio: 6/5) {
+  #stage {
+    display: none;
+  }
+  #upright {
+    display: block;
+    margin: 30vh auto 0;
+    max-width: 20em;
+    padding: 0 24px;
+    font-size: 20px;
+    text-align: center;
+  }
+  #upright a {
+    color: var(--lime);
+  }
+}
+
+/* Reveal, then move up the table. The scoreboard is at most ten slots wide. */
+.actor.win .pic:after {
+  content: '+1';
+  position: absolute;
+  right: -0.5em;
+  top: -0.35em;
+  background: var(--lime);
+  color: var(--bg);
+  font-weight: 850;
+  font-size: 1.65em;
+  line-height: 1.55;
+  width: 1.65em;
+  border-radius: 50%;
+  animation: bonus 1.55s ease-out both;
+}
+@keyframes bonus {
+  from { transform: translateY(0.7em) scale(0.5); opacity: 0; }
+  20%, 78% { transform: none; opacity: 1; }
+  to { transform: translateY(-0.65em); opacity: 0; }
+}
+.actor.miss .pic { animation: sigh 0.62s ease-out; }
+@keyframes sigh {
+  45% { transform: translateY(0.55em) rotate(-10deg); }
+}
+.board .prompt, .head .tag, .head .late, #standings, .head .recap {
+  transition: opacity 0.24s ease;
+}
+#standings, .head .recap { position: absolute; opacity: 0; pointer-events: none; }
+.head .recap {
+  left: 21%;
+  width: 74%;
+  text-align: center;
+  font-size: 2.25em;
+  font-weight: 720;
+  line-height: 1.13;
+}
+#standings { top: 8em; width: 100%; left: 0; }
+.ranked .prompt, .ranked .head .tag, .ranked .head .late { opacity: 0; }
+.ranked #standings, .ranked .recap { opacity: 1; transition-delay: 0.22s; }
+.runner {
+  position: absolute;
+  top: 0;
+  text-align: center;
+  transform: translateX(var(--travel));
+}
+.ranked .runner {
+  transform: none;
+  transition: transform 0.76s 0.63s cubic-bezier(0.25, 0.75, 0.3, 1);
+}
+.runner.scored { z-index: 1; }
+.runner .pic { width: 6.2em; height: 5.12em; margin: 0 auto; }
+.runner .who {
+  display: block;
+  margin: 0.25em 0.18em 0;
+  font-size: 1.55em;
+  font-weight: 720;
+  color: var(--animal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.runner b { font-size: 2.7em; line-height: 1.1; font-weight: 850; }
+.runner .placing, .runner .climb {
+  position: absolute;
+  top: 0;
+  background: var(--bg);
+  font-size: 1.55em;
+  line-height: 1.32;
+  padding: 0 0.23em;
+  border-radius: 0.45em;
+  font-weight: 820;
+}
+.runner .placing { left: 0; color: var(--dim); }
+.runner .climb { top: 2.15em; right: 0; color: var(--lime); font-size: 1.38em; }
+.runner.leads .placing { color: var(--bg); background: var(--lime); }
+.ranked .runner.scored .pic { animation: hop 0.76s 0.63s ease-in-out; }
+@media (prefers-reduced-motion: reduce) {
+  .board *, .board .pic:after { animation: none !important; transition: none !important; }
+  .actor.win .pic:after { opacity: 1; }
+}
