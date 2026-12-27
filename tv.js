@@ -96,30 +96,45 @@
   }
 
   /* ---------- Sound ---------- */
-  let sound = read('nt.sound', 'yes') === 'yes',
-    audio = null;
+  // webOS has one media player. Mix short effects through Web Audio so
+  // a correct answer cannot interrupt the full-screen video or its music.
+  let sound = read('nt.sound', 'yes') === 'yes', audio = null, effect = null;
   const clips = {};
-  ['go', 'final', 'right', 'wrong'].forEach((k) => {
-    const a = new Audio('audio/' + k + '.mp3');
-    a.preload = 'auto';
-    a.volume = 0.64;
-    clips[k] = a;
-  });
-  const quiet = () => Object.keys(clips).forEach((k) => clips[k].pause());
+  function unlockAudio() {
+    try {
+      if (!audio) {
+        audio = new (window.AudioContext || window.webkitAudioContext)();
+        ['go', 'final', 'right', 'wrong'].forEach((k) => {
+          fetch('audio/' + k + '.mp3')
+            .then((r) => r.arrayBuffer())
+            .then((bytes) => audio.decodeAudioData(bytes, (buf) => { clips[k] = buf; }, () => {}))
+            .catch(() => {});
+        });
+      }
+      if (audio.state === 'suspended') audio.resume().catch(() => {});
+    } catch (e) {}
+  }
+  function quiet() {
+    if (effect) effect.stop();
+    effect = null;
+  }
   function play(k) {
     quiet();
     if (!sound) return;
-    try {
-      clips[k].currentTime = 0;
-      const p = clips[k].play();
-      if (p) p.catch(() => {});
-    } catch (e) {}
+    if (!audio || !clips[k]) return blip(k === 'wrong' ? 220 : 660, 0.18);
+    const src = audio.createBufferSource(), gain = audio.createGain();
+    src.buffer = clips[k];
+    gain.gain.value = 0.64;
+    src.connect(gain);
+    gain.connect(audio.destination);
+    src.start();
+    effect = src;
   }
   function blip(freq, len) {
     if (!sound) return;
     try {
-      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      if (audio.state === 'suspended') audio.resume();
+      if (!audio) unlockAudio();
+      if (!audio || audio.state !== 'running') return;
       const o = audio.createOscillator(),
         g = audio.createGain(),
         t = audio.currentTime;
@@ -134,43 +149,49 @@
     } catch (e) {}
   }
 
-  // Music only comes from the shared screen. An explicit button also gives
-  // browsers that block autoplay a user gesture to start playback.
-  const lounge = new Audio();
-  lounge.preload = 'none';
-  lounge.src = 'audio/lounge.mp3';
-  lounge.loop = true;
-  lounge.volume = 0.18;
-  let music = read('nt.tv.music', false),
-    blocked = false;
-  function musicLabel() {
-    return music && !blocked ? 'Vypnout hudbu' : 'Zapnout hudbu';
-  }
-  function soundtrack() {
+  // The spinning record is part of the 16:9 video. Its AAC track supplies
+  // the music. Only open a standalone MP3 when there is no video player.
+  let video = null, videoFailed = false, lounge = null,
+    music = read('nt.tv.music', true), blocked = false, attempt = 0,
+    checkedAt = 0, lastPosition = -1;
+  const wantsVideo = () => !videoFailed && read('nt.tv.video', isTV || !Nespi.supported ? 'yes' : 'no') === 'yes';
+  const musicLabel = () => music && !blocked ? 'Vypnout hudbu' : 'Zapnout hudbu';
+  function updateMusic() {
     const label = $('[data-act="music"] span');
     if (label) label.textContent = musicLabel();
-    if (!music || !d || document.hidden || d.phase === 'end' || overlay === 'quit') {
-      lounge.pause();
+  }
+  function soundtrack() {
+    updateMusic();
+    if (!d || document.hidden) return;
+    const audible = music && !blocked && overlay !== 'quit';
+    if (!video && !audible) {
+      if (lounge) lounge.pause();
       return;
     }
-    if (!lounge.paused || blocked) return;
-    const play = lounge.play();
-    if (play) play.catch((e) => {
-      if (e.name === 'AbortError' || !music) return;
+    if (!video && !lounge) {
+      lounge = new Audio('audio/lounge.mp3');
+      lounge.loop = true;
+      lounge.volume = 0.7;
+    }
+    const media = video || lounge;
+    if (!media.paused && media.muted === !audible) return;
+    const id = ++attempt;
+    media.muted = !audible;
+    const pending = media.play();
+    if (pending) pending.catch((err) => {
+      if (id !== attempt || document.hidden || !audible || err.name === 'AbortError') return;
+      // The remote must unlock sound, but a muted movie can already run.
       blocked = true;
-      const label = $('[data-act="music"] span');
-      if (label) label.textContent = musicLabel();
+      updateMusic();
+      if (video) soundtrack();
     });
   }
-
-  /* ---------- Screen saver ---------- */
-  // A fallback for old TVs. Never allow the native video player to cover the game.
-  let video = null, videoFailed = false;
-  const wantsVideo = () => !videoFailed && read('nt.tv.video', !Nespi.supported ? 'yes' : 'no') === 'yes';
   function stopVideo() {
     if (!video) return;
+    ++attempt;
     const old = video;
     video = null;
+    document.documentElement.classList.remove('movie');
     old.pause();
     old.removeAttribute('src');
     old.load();
@@ -178,31 +199,63 @@
   }
   function calm() {
     Nespi.hold(true);
-    const box = document.getElementById('calm');
-    if (!wantsVideo()) return stopVideo();
-    if (video) return;
-    video = document.createElement('video');
-    video.muted = true;
-    video.loop = true;
-    video.setAttribute('playsinline', '');
-    video.setAttribute('webkit-playsinline', '');
-    video.disablePictureInPicture = true;
-    video.src = 'klid.mp4';
-    const fallback = (e) => {
-      if (video !== e.target) return;
-      videoFailed = true;
+    if (!wantsVideo()) {
       stopVideo();
-    };
-    video.addEventListener('webkitbeginfullscreen', fallback);
-    video.addEventListener('error', fallback);
-    box.appendChild(video);
-    keepPlaying();
+      return soundtrack();
+    }
+    if (!video) {
+      if (lounge) {
+        lounge.pause();
+        lounge.removeAttribute('src');
+        lounge.load();
+        lounge = null;
+      }
+      const v = document.createElement('video');
+      video = v;
+      v.loop = true;
+      v.setAttribute('playsinline', '');
+      v.setAttribute('webkit-playsinline', '');
+      v.disablePictureInPicture = true;
+      v.volume = 0.55;
+      const fallback = () => {
+        if (video !== v) return;
+        videoFailed = true;
+        stopVideo();
+        soundtrack();
+      };
+      v.addEventListener('webkitbeginfullscreen', fallback);
+      v.addEventListener('error', fallback);
+      v.addEventListener('playing', () => {
+        if (video === v) document.documentElement.classList.add('movie');
+      });
+      v.src = 'klid.mp4?v=143';
+      document.getElementById('calm').appendChild(v);
+      checkedAt = Date.now();
+      lastPosition = -1;
+    }
+    soundtrack();
   }
   function keepPlaying() {
-    if (!video || !video.paused || document.hidden) return;
-    const p = video.play();
-    if (p) p.catch(() => {});
+    if (!video || document.hidden || Date.now() - checkedAt < 4000) return;
+    checkedAt = Date.now();
+    // Some webOS players remain "playing" but stop advancing after sleep.
+    if (video.currentTime === lastPosition && video.readyState >= 2) {
+      video.pause();
+      video.currentTime = 0;
+    }
+    lastPosition = video.currentTime;
+    if (video.paused) soundtrack();
   }
+  function unlock(e) {
+    unlockAudio();
+    if (e.target.closest && e.target.closest('[data-act="music"]')) return;
+    if (blocked || (video && video.paused)) {
+      blocked = false;
+      soundtrack();
+    }
+  }
+  document.addEventListener('keydown', unlock, true);
+  document.addEventListener('click', unlock, true);
 
   /* ---------- Room ---------- */
   let room = null, // { pin, id, jwk, pub, d, savedAt }
@@ -683,7 +736,7 @@
           text(setLine()) + (cap ? ' &nbsp; · &nbsp; Hru může spustit i <b>' + text(label(cap)) + '</b> z telefonu' : '')
         ),
       'lobby',
-      can ? 'start' : 'settings',
+      can ? 'start' : music && blocked ? 'music' : 'settings',
       woke
     );
     faces();
@@ -1242,13 +1295,8 @@
     lastUse = Date.now();
     if (slept && !hiddenAt) d.epoch = (d.epoch || 0) + 1;
     hiddenAt = 0;
-    if (slept && video && view !== 'test') {
-      // If the fallback failed to prevent sleep, drop its native video layer.
-      videoFailed = true;
-      stopVideo();
-    }
+    if (slept && video) stopVideo();
     calm();
-    keepPlaying();
     d.players.forEach((p) => heard.set(p.id, lastUse));
     d.rev++;
     persist();
@@ -1271,7 +1319,8 @@
       sendState(true);
     }
     quiet();
-    lounge.pause();
+    ++attempt;
+    if (lounge) lounge.pause();
     if (video) video.pause();
   });
   window.addEventListener('online', () => link && link.connect());

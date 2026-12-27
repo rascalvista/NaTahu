@@ -13,15 +13,32 @@
   pointer-events: none;
 }
 #calm video {
-  object-fit: cover;
+  object-fit: fill;
 }
+/* Let webOS see the entire video surface. No transforms or opacity on video. */
+html.movie, html.movie body, html.movie #stage { background: transparent; }
+/* Keep the corner marker on browsers using Wake Lock and MP3 only. */
+html:not(.movie) #calm:before {
+  content: '';
+  position: fixed;
+  right: 1.25vw;
+  bottom: 1.25vw;
+  box-sizing: border-box;
+  width: 2.5vw;
+  height: 2.5vw;
+  border: 0.15vw solid #a87ad1;
+  border-top-color: var(--lime);
+  border-radius: 50%;
+  background: radial-gradient(circle, #180225 8%, var(--lime) 10%, var(--lime) 26%, #180225 28%);
+  animation: vinyl 4s linear infinite;
+}
+@keyframes vinyl { to { transform: rotate(360deg); } }
 html.plain body {
   font-family: Arial, sans-serif;
   letter-spacing: -0.01em;
 }
 #stage {
   z-index: 1;
-  background: var(--bg);
   overflow: hidden;
 }
 #stage > header .text {

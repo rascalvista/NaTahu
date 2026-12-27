@@ -34,11 +34,13 @@ Přibližně po deseti sekundách bez odezvy přestane hra na telefon čekat. Po
 
 Vlastní otázky z CSV nahrajte do telefonu kapitána přes **Otázky**. V čekárně je pak pošle na televizi tlačítkem **Poslat na TV moje otázky**.
 
-**Zapnout hudbu** v čekárně nebo v pauze spustí tichou jazzovou smyčku jen na televizi. Hra si volbu pamatuje. Pokud prohlížeč vyžaduje potvrzení po otevření stránky, stiskněte tlačítko znovu. Ikona reproduktoru ovládá zvukové efekty zvlášť.
+Jazzová smyčka se spustí automaticky, pokud to prohlížeč dovolí. Jinak vyberte v čekárně nebo v pauze **Zapnout hudbu** a potvrďte ovladačem. Ikona reproduktoru ovládá krátké zvukové efekty zvlášť.
 
 ### Televize a spořič
 
-Hra požádá prohlížeč, aby nezhasínal obrazovku (Screen Wake Lock). V prohlížečích bez této funkce zkusí spustit pod hrou tiché video `klid.mp4`. Po delším uspání se hra pokusí obnovit místnost a překreslit obrazovku bez videa. Video lze ručně přepnout v nabídce **Nastavení → Test televize** ([přímý odkaz](https://rascalvista.github.io/NaTahu/tv.html#test)). Test měří i plynulost animací a spojení. Pokud spořič naskakuje, připojte k televizi notebook přes HDMI.
+Hra požádá prohlížeč, aby nezhasínal obrazovku (Screen Wake Lock). Na televizích a v prohlížečích bez této funkce přehrává na celé ploše video s gramodeskou vpravo dole. Hudba je součástí videa, takže webOS potřebuje jen jeden přehrávač. Vypnutí hudby nechá desku v pohybu. Po probuzení se hra pokusí obnovit přehrávání i místnost.
+
+Ochranu lze vyzkoušet v nabídce **Nastavení → Test televize** ([přímý odkaz](https://rascalvista.github.io/NaTahu/tv.html#test)). Pokud je video vypnuté, stiskněte **Přepnout video**. Chování systémového spořiče záleží na konkrétní televizi.
 
 Soubory pro televizi (`tv.js`, `tv.css`, `tvhra.js`, `spojeni.js`, `pravidla.js`) drží syntaxi ES2018 a styly podle Chromia 68, které má webOS 5. Nepoužívejte v nich `?.`, `??`, `gap` ve flexboxu ani `clamp()`.
 
