@@ -10,7 +10,7 @@ V nabídce **Nová hra** zvolte řádek **Obtížnost**. Při hře na telefonech
 
 | Volba | Co vás čeká |
 | --- | --- |
-| Původní mix | 300 otázek z verze 1.2 s upravenými formulacemi a možnostmi. V tématech zůstává dostupný i užší Rodinný mix. |
+| Původní mix | 300 otázek napříč obtížnostmi ve stejném poměru témat jako ve verzi 1.2. V tématech zůstává dostupný i užší Rodinný mix. |
 | Dětská | Běžné situace, příroda, pohádky a úlohy pro děti přibližně od devíti let. |
 | Střední | Všeobecný přehled pro společné hraní. |
 | Těžší | Podrobnější znalosti a možnosti, které se snadno spletou. |

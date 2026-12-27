@@ -1,6 +1,6 @@
 // Only handle game files under this project's own Pages scope.
 const prefix='na-tahu:'+self.registration.scope+':';
-const release=prefix+'f797b064173ab0f3';
+const release=prefix+'6e8f6cb89917dc92';
 const files=[
  'mobily.webmanifest','obtiznost.js','dva.html','parta.html','parta.js','parta.css','zvirata.js','pravidla.js','selfie.js','vendor/qr.min.js','vendor/paho.min.js',
  'index.html','game.js','style.css','questions.js','art.js','icon.svg',

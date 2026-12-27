@@ -272,7 +272,7 @@ function menu(f) {
       btn('rules', icon('help') + 'Pravidla', 'text') +
       btn('library', icon('book') + 'Otázky', 'text') +
       '</div></div>' +
-      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.3'),
+      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.3.1'),
     f || (game ? 'resume' : 'new')
   );
 }
