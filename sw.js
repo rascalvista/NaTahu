@@ -1,8 +1,8 @@
 // Only handle game files under this project's own Pages scope.
 const prefix='na-tahu:'+self.registration.scope+':';
-const release=prefix+'b6feeb5ece6f0c45';
+const release=prefix+'053ae4c0aafcd86b';
 const files=[
- 'tv.html','tv.css','tv.js','tvhra.js','spojeni.js','nespi.js','hlasuj.html','hlasuj.css','hlasuj.js','klid.mp4',
+ 'tv.html','tv.css','tv.js','tvhra.js','spojeni.js','nespi.js','hlasuj.html','hlasuj.css','hlasuj.js','klid.mp4','odpocet.js','audio/lounge.mp3',
  'mobily.webmanifest','obtiznost.js','dva.html','parta.html','parta.js','parta.css','zvirata.js','pravidla.js','selfie.js','vendor/qr.min.js','vendor/paho.min.js',
  'index.html','game.js','style.css','questions.js','art.js','icon.svg',
  'manifest.webmanifest','fox-192.png','fox-512.png','audio/go.mp3',

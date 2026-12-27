@@ -65,8 +65,8 @@ const Selfie = (() => {
   function draw() {
     const c = canvas.getContext('2d'),
       n = canvas.width;
-    const w = img.naturalWidth * base * z,
-      h = img.naturalHeight * base * z;
+    const w = img.width * base * z,
+      h = img.height * base * z;
     const clamp = (b, v) => Math.min((b - n) / 2, Math.max((n - b) / 2, v));
     x = clamp(w, x);
     y = clamp(h, y);
@@ -104,7 +104,7 @@ const Selfie = (() => {
     x = y = 0;
     z = 1;
     zoom.value = 1;
-    base = 540 / Math.min(img.naturalWidth, img.naturalHeight);
+    base = 540 / Math.min(img.width, img.height);
     canvas.onpointerdown = (e) => {
       canvas.setPointerCapture(e.pointerId);
       contacts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -155,7 +155,14 @@ const Selfie = (() => {
         picture.src = url;
         await picture.decode();
         if (generation !== id) return;
-        img = picture;
+        // Avoid resampling a full camera frame on every drag and pinch.
+        const scale = 1536 / Math.max(picture.naturalWidth, picture.naturalHeight);
+        if (scale < 1) {
+          img = document.createElement('canvas');
+          img.width = Math.max(1, Math.round(picture.naturalWidth * scale));
+          img.height = Math.max(1, Math.round(picture.naturalHeight * scale));
+          img.getContext('2d').drawImage(picture, 0, 0, img.width, img.height);
+        } else img = picture;
         finish = callback;
         animal = i;
         editor();

@@ -15,7 +15,10 @@ const Nespi = (() => {
         if (!wanted) return l.release();
         lock = l;
         l.addEventListener('release', () => {
-          if (lock === l) lock = null;
+          if (lock === l) {
+            lock = null;
+            if (wanted && !document.hidden) setTimeout(ask, 2000);
+          }
         });
       })
       .catch(() => {
@@ -24,6 +27,8 @@ const Nespi = (() => {
   }
   // The system releases the lock with every switch to another app.
   document.addEventListener('visibilitychange', ask);
+  window.addEventListener('pageshow', ask);
+  document.addEventListener('keydown', ask);
   document.addEventListener('click', ask);
   function hold(on) {
     wanted = on;

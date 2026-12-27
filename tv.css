@@ -9,7 +9,8 @@
   height: 100%;
 }
 #calm {
-  z-index: -1;
+  z-index: 0;
+  pointer-events: none;
 }
 #calm video {
   object-fit: cover;
@@ -18,11 +19,9 @@ html.plain body {
   font-family: Arial, sans-serif;
   letter-spacing: -0.01em;
 }
-html.video,
-html.video body {
-  background: transparent;
-}
 #stage {
+  z-index: 1;
+  background: var(--bg);
   overflow: hidden;
 }
 #stage > header .text {

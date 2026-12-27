@@ -54,6 +54,7 @@
     R.savedAt = Date.now();
     save(KEY, R);
     save(KEY + '.foto', picture, sessionStorage);
+    if (!R.joined) save(KEY + '.draft', { id: R.id, chosen, nick }, sessionStorage);
   }
   function show(id, body, live) {
     page = id;
@@ -103,6 +104,9 @@
     const old = read(KEY, null);
     const same = old && old.pin === pin && Party.validId(old.id) && Date.now() - old.savedAt < 3 * 3600000;
     R = same ? old : { pin, id: Spojeni.randomId(), jwk: null, joined: false, vote: null };
+    const draft = read(KEY + '.draft', null, sessionStorage);
+    chosen = same && draft && draft.id === R.id ? draft.chosen : -1;
+    nick = same && draft && draft.id === R.id ? draft.nick : '';
     picture = same ? read(KEY + '.foto', null, sessionStorage) : null;
     // Sequence numbers must keep growing even after a reload.
     R.seq = Math.max(Date.now(), R.seq || 0);
@@ -145,6 +149,7 @@
     error = '';
     save(KEY, null);
     save(KEY + '.foto', null, sessionStorage);
+    save(KEY + '.draft', null, sessionStorage);
     if (dialog.open) dialog.close();
     if (!title) return home();
     status('');
@@ -154,7 +159,7 @@
   function hello() {
     if (!R || !link || !link.connected()) return;
     lastSent = Date.now();
-    link.send({ kind: 'hi', rev: data ? data.rev : -1, act: pending }, '0');
+    link.send({ kind: 'hi', rev: me() ? data.rev : -1, act: pending }, '0');
   }
   function act(kind, value) {
     if (!available() || (data.paused && data.phase !== 'lobby')) return;
@@ -193,10 +198,11 @@
     lastHeard = Date.now();
     if (data && m.data.rev < data.rev) return;
     tv = m.from;
+    deadline = Odpocet.deadline(data, m.data, deadline, performance.now());
     data = m.data;
-    deadline = performance.now() + data.left;
     const p = me();
     if (p) {
+      if (!R.joined) save(KEY + '.draft', null, sessionStorage);
       R.joined = true;
       // Show only a confirmed selection when a pause interrupts a change of vote.
       if (R.vote && R.vote.at === data.match + '/' + data.round && data.phase === 'ask') {
@@ -316,7 +322,7 @@
     '<div><label for="' + id + '">' + name + '</label><select id="' + id + '">' + options.map((o) => '<option value="' + html(o[0]) + '"' + (o[0] === value ? ' selected' : '') + '>' + html(o[1]) + '</option>').join('') + '</select></div>';
   function lobby(p) {
     if (!captain())
-      return show('lobby', mine(p, 'yay') + '<h1 class="headline">Jsi ve hře!</h1><p class="intro">Otázky uvidíš na televizi. Tady budeš hlasovat.</p><p class="wait">Čekám na spuštění hry…</p>');
+      return show('lobby', mine(p, 'yay') + '<h1 class="headline">Jsi ve hře!</h1><p class="intro">Otázky uvidíš i tady. Klepnutím vybereš odpověď.</p><p class="wait">Čekám na spuštění hry…</p>');
     const s = data.set,
       others = data.players.filter((x) => x.id !== p.id),
       own = ownRows();
@@ -363,13 +369,17 @@
       '</div>'
     );
   }
+  function promptText() {
+    const q = data.question || '';
+    return q ? '<h2 class="phoneQuestion' + (q.length > 78 ? ' long' : '') + '">' + html(q) + '</h2>' : '';
+  }
   function vote(p) {
     if (!canVote(p))
-      return show('watch', mine(p) + '<h1 class="headline">Rozstřel</h1><p class="intro">O vítězi rozhodnou ' + html(data.players.filter(canVote).map(label).join(' a ')) + '. Koukej na televizi.</p>');
+      return show('watch', mine(p) + '<h1 class="headline">Rozstřel</h1><p class="intro">O vítězi rozhodnou ' + html(data.players.filter(canVote).map(label).join(' a ')) + '.</p>' + promptText());
     const ok = available() && !data.paused,
       value = current(),
       sent = p.voted && !pending;
-    const key = [data.match, data.round, ok].join('/');
+    const key = [data.match, data.round, data.epoch, ok].join('/');
     // Redraw only what changed, so a finger never lands on a button that has just moved.
     if (page === 'vote' && screen.dataset.key === key) {
       screen.querySelectorAll('.vote').forEach((b, i) => {
@@ -385,7 +395,7 @@
           (data.extra ? 'Rozstřel' : 'Otázka ' + (data.round + 1) + ' z ' + data.n) +
           '</span><span id="sec"></span></div>' +
           (data.sec ? '<div class="timeline"><i></i></div>' : '') +
-          ballot(ok) +
+          promptText() + ballot(ok) +
           '<div class="votenote" aria-live="polite"><p class="light" id="note"></p><div id="capRow"></div></div>',
         true
       );
@@ -393,7 +403,7 @@
       navigator.vibrate && document.hasFocus() && navigator.vibrate(25);
     }
     byId('note').textContent =
-      data.paused ? 'Pauza. Hlasování je pozastavené.' : value < 0 ? 'Otázka je na televizi.' : pending ? 'Odesílám…' : sent ? (data.grace ? 'Poslední šance změnit odpověď.' : 'Odesláno. Odpověď můžeš ještě změnit.') : 'Odesílám…';
+      data.paused ? 'Pauza. Hlasování je pozastavené.' : value < 0 ? (data.question ? 'Vyber odpověď.' : 'Otázka je na televizi.') : pending ? 'Odesílám…' : sent ? (data.grace ? 'Poslední šance změnit odpověď.' : 'Odesláno. Odpověď můžeš ještě změnit.') : 'Odesílám…';
     const row = byId('capRow'),
       close = ok && captain() && value >= 0 && !pending && !data.grace;
     if (!!row.firstChild !== close) row.innerHTML = close ? simple('close', 'Uzavřít hlasování') : '';
@@ -407,7 +417,7 @@
     const s = data.sec || data.grace ? Math.ceil(left / 1000) + ' s' : '';
     if (sec && sec.textContent !== s) sec.textContent = s;
     if (bar) {
-      bar.style.transform = 'scaleX(' + (left / (data.sec * 1000)).toFixed(3) + ')';
+      Odpocet.bar(bar, left, data.sec, data.paused, data.grace);
       bar.style.background = left < 5000 ? 'var(--miss)' : '';
     }
   }
@@ -462,10 +472,14 @@
       error = '';
       choose();
     } else if (k === 'camera' || k === 'gallery') {
+      persist();
       Selfie.choose(k, Math.max(chosen, 0), (result) => {
         if (!R || page !== 'choose') return;
-        if (result) picture = result;
-        else error = 'Fotku se nepodařilo načíst. Zkus jinou.';
+        wake();
+        if (result) {
+          error = '';
+          picture = result;
+        } else error = 'Fotku se nepodařilo načíst. Zkus jinou.';
         persist();
         choose();
       });
@@ -539,6 +553,7 @@
     if (!R || R.pin !== next) enter(next);
   });
   window.addEventListener('online', wake);
+  window.addEventListener('focus', () => { if (page === 'choose' && Date.now() - lastSent > 1000) wake(); });
   window.addEventListener('pageshow', (e) => e.persisted && wake());
   window.addEventListener('pagehide', persist);
   document.addEventListener('visibilitychange', () => {
@@ -550,7 +565,8 @@
   if (pin) history.replaceState(null, '', location.pathname + location.search);
   const last = read(KEY, null);
   if (/^[1-9]\d{5}$/.test(pin)) enter(pin);
-  else if (last && last.joined && Date.now() - last.savedAt < 3600000) enter(last.pin);
+  else if (last && Date.now() - last.savedAt < 3600000 &&
+      (last.joined || (read(KEY + '.draft', {}, sessionStorage) || {}).id === last.id)) enter(last.pin);
   else home();
   if ('serviceWorker' in navigator && location.protocol === 'https:')
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});

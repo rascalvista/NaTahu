@@ -134,32 +134,72 @@
     } catch (e) {}
   }
 
+  // Music only comes from the shared screen. An explicit button also gives
+  // browsers that block autoplay a user gesture to start playback.
+  const lounge = new Audio();
+  lounge.preload = 'none';
+  lounge.src = 'audio/lounge.mp3';
+  lounge.loop = true;
+  lounge.volume = 0.18;
+  let music = read('nt.tv.music', false),
+    blocked = false;
+  function musicLabel() {
+    return music && !blocked ? 'Vypnout hudbu' : 'Zapnout hudbu';
+  }
+  function soundtrack() {
+    const label = $('[data-act="music"] span');
+    if (label) label.textContent = musicLabel();
+    if (!music || !d || document.hidden || d.phase === 'end' || overlay === 'quit') {
+      lounge.pause();
+      return;
+    }
+    if (!lounge.paused || blocked) return;
+    const play = lounge.play();
+    if (play) play.catch((e) => {
+      if (e.name === 'AbortError' || !music) return;
+      blocked = true;
+      const label = $('[data-act="music"] span');
+      if (label) label.textContent = musicLabel();
+    });
+  }
+
   /* ---------- Screen saver ---------- */
-  // LG TVs start the screen saver unless a video plays. A plain purple one runs under the game.
-  let video = null;
-  const wantsVideo = () => read('nt.tv.video', 'auto') === 'auto' ? !Nespi.supported || isTV : read('nt.tv.video', 'auto') === 'yes';
+  // A fallback for old TVs. Never allow the native video player to cover the game.
+  let video = null, videoFailed = false;
+  const wantsVideo = () => !videoFailed && read('nt.tv.video', !Nespi.supported ? 'yes' : 'no') === 'yes';
+  function stopVideo() {
+    if (!video) return;
+    const old = video;
+    video = null;
+    old.pause();
+    old.removeAttribute('src');
+    old.load();
+    old.remove();
+  }
   function calm() {
     Nespi.hold(true);
     const box = document.getElementById('calm');
-    if (!wantsVideo()) {
-      box.textContent = '';
-      video = null;
-      document.documentElement.classList.remove('video');
-      return;
-    }
+    if (!wantsVideo()) return stopVideo();
     if (video) return;
     video = document.createElement('video');
     video.muted = true;
     video.loop = true;
     video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+    video.disablePictureInPicture = true;
     video.src = 'klid.mp4';
-    video.addEventListener('playing', () => document.documentElement.classList.add('video'));
-    video.addEventListener('error', () => document.documentElement.classList.remove('video'));
+    const fallback = (e) => {
+      if (video !== e.target) return;
+      videoFailed = true;
+      stopVideo();
+    };
+    video.addEventListener('webkitbeginfullscreen', fallback);
+    video.addEventListener('error', fallback);
     box.appendChild(video);
     keepPlaying();
   }
   function keepPlaying() {
-    if (!video || !video.paused) return;
+    if (!video || !video.paused || document.hidden) return;
     const p = video.play();
     if (p) p.catch(() => {});
   }
@@ -245,6 +285,7 @@
     }
     persist();
     link = Spojeni.open(room.pin, room.id, '0', receive, () => {
+      lastTick = performance.now();
       if (online()) sendState(true);
       paint();
     });
@@ -296,6 +337,7 @@
       d.set = next;
       write('nt.tv.set', next);
     } else return;
+    if (d.phase === 'ask') lastTick = performance.now();
     changed();
   }
 
@@ -325,7 +367,8 @@
         }
         link.send({ kind: 'no', to: m.from, why: res }, '1');
       }
-      if (m.rev !== d.rev || a) sendState();
+      // Even the first phone, still choosing a photo, needs a heartbeat.
+      if (m.rev !== d.rev || a || Date.now() - lastSent > 2000) sendState();
       return;
     }
     heard.set(p.id, Date.now());
@@ -422,14 +465,17 @@
     if (!d) return;
     keepPlaying();
     const now = Date.now();
-    if (gap > 4000) d.players.forEach((p) => heard.set(p.id, now));
+    if (gap > 4000 && !document.hidden) {
+      resume(true);
+      return;
+    }
     let moved = false;
-    if (online() && now - link.since > 10000)
+    if (!document.hidden && online() && now - link.since > 10000)
       d.players.forEach((p) => {
         if (now - (heard.get(p.id) || 0) > 10000) moved = TvHra.away(d, p.id, true) || moved;
       });
     const wasCounting = !!d.grace;
-    if (!stopped() && TvHra.tick(d, Math.min(gap, 400))) {
+    if (!stopped() && TvHra.tick(d, gap)) {
       moved = true;
       if (d.phase === 'reveal') play(d.players.some((p) => p.pick === TvHra.item(d).ok) ? 'right' : 'wrong');
       else quiet();
@@ -440,7 +486,7 @@
     wantTiles();
     clockTick();
     banner();
-    if (now - lastUse > 3 * HOUR) {
+    if (!document.hidden && now - lastUse > 3 * HOUR) {
       closeRoom();
       location.href = './';
     }
@@ -469,7 +515,7 @@
   }
   const soundBtn = () => btn('sound', icon(sound ? 'sound' : 'silent'), 'round');
   const fullBtn = () => (!isTV && document.documentElement.requestFullscreen ? btn('full', icon('full'), 'round') : '');
-  const top = (left) => '<header>' + left + '<div class="tools">' + soundBtn() + fullBtn() + '</div></header>';
+  const top = (left) => '<header>' + left + '<div class="tools">' + btn('music', musicLabel(), 'text') + soundBtn() + fullBtn() + '</div></header>';
   const foot = (right) => '<footer class="foot"><div class="keys">' + HINT + '</div><div>' + (right || '') + '</div></footer>';
   function setFace(el, p, mood) {
     el.dataset.mood = mood;
@@ -511,6 +557,8 @@
   }
   function size() {
     const v = document.documentElement;
+    // During wake-up the TV can briefly report a zero-size viewport.
+    if (!v.clientWidth || !v.clientHeight) return;
     stage.style.fontSize = Math.min(v.clientWidth / 100, v.clientHeight / 56.25) + 'px';
     fit();
   }
@@ -548,6 +596,7 @@
   }
 
   function paint() {
+    soundtrack();
     if (!d || view === 'test') return;
     if (overlay === 'settings' && d.phase !== 'lobby') overlay = '';
     if (overlay === 'settings') return settings();
@@ -887,9 +936,7 @@
     const ms = TvHra.remaining(d);
     const second = Math.ceil(ms / 1000);
     if (bar) {
-      const scale = ms / (d.set.sec * 1000);
-      bar.style.transform = 'scaleX(' + scale.toFixed(4) + ')';
-      bar.style.transition = scale > 0.99 ? 'none' : 'transform 0.25s linear';
+      Odpocet.bar(bar, ms, d.set.sec, stopped(), d.grace);
       bar.classList.toggle('hurry', second <= 5);
     }
     if (second !== lastSecond) {
@@ -903,7 +950,7 @@
         d.phase === 'lock'
           ? 'Hlasování skončilo'
           : d.grace > 0
-            ? 'Všichni hlasovali. Poslední šance změnit odpověď!'
+            ? 'Poslední šance změnit odpověď!'
             : d.only
               ? 'Rozstřel hrají ' + together(d.players.filter((p) => TvHra.voter(d, p)))
               : isTV
@@ -967,6 +1014,7 @@
       persist();
     }
     overlay = name;
+    soundtrack();
     show(name, '<div></div><div class="panel"><h2>' + title + '</h2><p>' + body + '</p><div class="stack">' + buttons + '</div></div>' + foot(), name, focus);
     sendState();
   }
@@ -982,7 +1030,7 @@
       'pause',
       'Pauza',
       'Čas stojí. Telefony zůstávají připojené.',
-      btn('unpause', 'Pokračovat', 'action slant primary') + btn('quit', 'Ukončit hru'),
+      btn('unpause', 'Pokračovat', 'action slant primary') + btn('music', musicLabel()) + btn('quit', 'Ukončit hru'),
       'unpause'
     );
   const quit = () =>
@@ -1065,7 +1113,13 @@
   /* ---------- Remote control ---------- */
   function dispatch(a, dir) {
     if (a === 'home') location.href = './';
-    else if (a === 'sound') {
+    else if (a === 'music') {
+      music = !music || blocked;
+      blocked = false;
+      write('nt.tv.music', music);
+      soundtrack();
+      aim(at('music'));
+    } else if (a === 'sound') {
       sound = !sound;
       write('nt.sound', sound ? 'yes' : 'no');
       if (sound) play('right');
@@ -1077,6 +1131,7 @@
       else document.documentElement.requestFullscreen().catch(() => {});
     } else if (a === 'video') {
       write('nt.tv.video', wantsVideo() ? 'no' : 'yes');
+      videoFailed = false;
       calm();
     } else if (a === 'close-test') {
       view = '';
@@ -1180,15 +1235,44 @@
     dispatch(b.dataset.act, left && left === b.querySelector('svg') ? -1 : 1);
   });
   window.addEventListener('resize', size);
-  window.addEventListener('pagehide', persist);
-  document.addEventListener('visibilitychange', () => {
-    persist();
-    if (d) sendState(true);
-    if (document.hidden) quiet();
-    else {
-      keepPlaying();
-      if (link && !link.connected()) link.connect();
+  let hiddenAt = 0;
+  function resume(slept) {
+    if (document.hidden || !d) return;
+    lastTick = performance.now();
+    lastUse = Date.now();
+    if (slept && !hiddenAt) d.epoch = (d.epoch || 0) + 1;
+    hiddenAt = 0;
+    if (slept && video && view !== 'test') {
+      // If the fallback failed to prevent sleep, drop its native video layer.
+      videoFailed = true;
+      stopVideo();
     }
+    calm();
+    keepPlaying();
+    d.players.forEach((p) => heard.set(p.id, lastUse));
+    d.rev++;
+    persist();
+    if (link && (slept || !online())) link.connect();
+    if (view === 'board') view = '';
+    size();
+    paint();
+    requestAnimationFrame(size);
+    sendState(true);
+  }
+  window.addEventListener('pagehide', persist);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) resume(true); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) return resume(!!hiddenAt && Date.now() - hiddenAt > 4000);
+    hiddenAt = Date.now();
+    if (d) {
+      d.epoch = (d.epoch || 0) + 1;
+      d.rev++;
+      persist();
+      sendState(true);
+    }
+    quiet();
+    lounge.pause();
+    if (video) video.pause();
   });
   window.addEventListener('online', () => link && link.connect());
   // Some old engines set variable fonts with wrong letter widths. Compare with Arial and give up on it if so.

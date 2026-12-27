@@ -4,14 +4,20 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const context = vm.createContext({});
-for (const name of ['obtiznost', 'pravidla', 'tvhra']) {
+for (const name of ['obtiznost', 'pravidla', 'tvhra', 'odpocet']) {
   vm.runInContext(readFileSync(join(__dirname, '..', name + '.js'), 'utf8'), context);
 }
 const [tv, party] = vm.runInContext('[TvHra,Party]', context);
 const id = n => String(n).padStart(24, '0');
 const key = 'B' + 'x'.repeat(86) + '=';
 const seat = animal => ({ key, animal, nick: 'Test ' + animal });
-const question = { opts: ['A', 'B', 'C', 'D'], ok: 1 };
+const timer = vm.runInContext('Odpocet', context);
+const ask = { phase: 'ask', match: 1, round: 2, sec: 20, left: 14000 };
+assert.equal(timer.deadline(ask, ask, 15000, 1260), 15000); // delayed duplicate
+assert.equal(timer.deadline(ask, { ...ask, grace: 3000, left: 3000 }, 15000, 2200), 5200);
+assert.equal(timer.deadline({ ...ask, paused: true }, ask, 15000, 8000), 22000);
+assert.equal(timer.deadline(ask, { ...ask, round: 3 }, 15000, 18000), 32000);
+const question = { q: 'Která možnost?', opts: ['A', 'B', 'C', 'D'], ok: 1 };
 
 for (const sec of tv.LIMITS) {
   for (let size = 2; size <= 10; size++) {
@@ -21,6 +27,7 @@ for (const sec of tv.LIMITS) {
     for (const p of d.players) assert(tv.vote(d, p.id, 0));
     tv.syncGrace(d);
     assert.equal(tv.snapshot(d).left, 3000);
+    assert.equal(tv.snapshot(d).question, question.q);
     tv.tick(d, 2150);
     assert(tv.vote(d, id(0), 1));
     tv.syncGrace(d);
@@ -40,9 +47,16 @@ for (const sec of tv.LIMITS) {
     tv.tick(d, 400);
     assert.equal(tv.claim(d, id(20), seat(0)), 'ok');
     tv.syncGrace(d);
-    assert.equal(d.grace, 0);
+    assert.equal(d.grace, 2600);
     assert.equal(tv.find(d, id(20)).points, 1);
+    tv.vote(d, id(20), 0);
+    tv.syncGrace(d);
+    assert.equal(tv.remaining(d), 2600);
+    tv.tick(d, 2600);
+    tv.tick(d, 2700);
+    tv.next(d);
     if (sec) tv.tick(d, d.left - 580);
+    for (const p of d.players.slice(1)) tv.vote(d, p.id, 0);
     tv.vote(d, id(20), 0);
     tv.syncGrace(d);
     assert.equal(tv.remaining(d), sec ? 580 : 3000);

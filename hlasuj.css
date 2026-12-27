@@ -1,4 +1,4 @@
-/* Phone as a voting device. The question stays on the TV. */
+/* Phone in a TV room. */
 #duel {
   user-select: none;
 }
@@ -206,4 +206,23 @@
   #duel header {
     height: 34px;
   }
+}
+
+#duel .phoneQuestion {
+  font-size: clamp(1.36rem, 6.35vw, 2rem);
+  font-weight: 760;
+  letter-spacing: -0.025em;
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+#duel .phoneQuestion.long {
+  font-size: clamp(1.14rem, 5.2vw, 1.7rem);
+}
+@media (max-height: 710px) {
+  #duel .votes { gap: 8px; }
+  #duel .vote { min-height: 52px; font-size: 1.12rem; padding: 0.3em 1em; }
+  #duel .phoneQuestion { font-size: 1.29rem; }
+  #duel .phoneQuestion.long { font-size: 1.08rem; }
+  #duel .votenote .light { font-size: 0.91rem; }
 }

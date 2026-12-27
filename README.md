@@ -27,16 +27,18 @@ Každá ze čtyř obtížností obsahuje 150 otázek, po 15 z každého tématu.
 1. Na televizi otevřete [hlavní menu](https://rascalvista.github.io/NaTahu/) a zvolte **TV + telefony**, nebo rovnou [tv.html](https://rascalvista.github.io/NaTahu/tv.html). Objeví se QR kód a PIN.
 2. Hráči kód načtou foťákem, nebo na telefonu zvolí **Hra na mobilech** a zadají PIN. Vyberou si zvířátko, případně přezdívku a fotku. Přidat se jde i během hry.
 3. První připojený je **kapitán**. Z telefonu nastaví hru, spustí ji a posouvá na další otázku. Všechno jde ovládat i ovladačem. Když kapitán vypadne, zastoupí ho další hráč.
-4. Otázka je na televizi, na telefonu jsou odpovědi A až D. Volbu jde měnit, dokud běží čas. Po posledním hlasu se na televizi i telefonech spustí závěrečný odpočet tří sekund, a to i při hře bez limitu. Kratší zbývající čas se neprodlužuje. Během pauzy nejde hlasovat ani otázku uzavřít. Po odhalení odpovědi se ukáže získaný bod a průběžné pořadí. Šipka u zvířátka udává počet míst, o která si hráč polepšil.
+4. Otázku i odpovědi A až D uvidíte na televizi i na každém telefonu. Volbu jde měnit, dokud běží čas. Po posledním hlasu se na televizi i telefonech spustí závěrečný odpočet tří sekund, a to i při hře bez limitu. Kratší zbývající čas se neprodlužuje ani při návratu odpojeného hráče. Během pauzy nejde hlasovat ani otázku uzavřít. Po odhalení odpovědi se ukáže získaný bod a průběžné pořadí. Šipka u zvířátka udává počet míst, o která si hráč polepšil.
 5. Při remíze rozhodne **Rozstřel** jen mezi prvními.
 
 Přibližně po deseti sekundách bez odezvy přestane hra na telefon čekat. Po návratu na stejný odkaz pokračuje se svými body. Z jiného prohlížeče se vrátí tlačítkem **Vrátit se jako…**. Televize si hru průběžně ukládá, takže po obnovení stránky pokračuje se stejným PINem. OK na ovladači hru pozastaví.
 
 Vlastní otázky z CSV nahrajte do telefonu kapitána přes **Otázky**. V čekárně je pak pošle na televizi tlačítkem **Poslat na TV moje otázky**.
 
+**Zapnout hudbu** v čekárně nebo v pauze spustí tichou jazzovou smyčku jen na televizi. Hra si volbu pamatuje. Pokud prohlížeč vyžaduje potvrzení po otevření stránky, stiskněte tlačítko znovu. Ikona reproduktoru ovládá zvukové efekty zvlášť.
+
 ### Televize a spořič
 
-Televize LG spouštějí spořič, když se nikdo nedotýká ovladače a nehraje video. Pod hrou proto na televizi běží tiché jednobarevné video `klid.mp4`. Jestli to na vašem modelu stačí, ukáže **Nastavení → Test televize** ([přímý odkaz](https://rascalvista.github.io/NaTahu/tv.html#test)). Test měří i plynulost animací a spojení. Pokud spořič naskakuje, připojte k televizi notebook přes HDMI.
+Hra požádá prohlížeč, aby nezhasínal obrazovku (Screen Wake Lock). V prohlížečích bez této funkce zkusí spustit pod hrou tiché video `klid.mp4`. Po delším uspání se hra pokusí obnovit místnost a překreslit obrazovku bez videa. Video lze ručně přepnout v nabídce **Nastavení → Test televize** ([přímý odkaz](https://rascalvista.github.io/NaTahu/tv.html#test)). Test měří i plynulost animací a spojení. Pokud spořič naskakuje, připojte k televizi notebook přes HDMI.
 
 Soubory pro televizi (`tv.js`, `tv.css`, `tvhra.js`, `spojeni.js`, `pravidla.js`) drží syntaxi ES2018 a styly podle Chromia 68, které má webOS 5. Nepoužívejte v nich `?.`, `??`, `gap` ve flexboxu ani `clamp()`.
 

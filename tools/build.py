@@ -73,7 +73,7 @@ def portable(out):
     license_text = (ROOT / 'OFL.txt').read_text(encoding='utf-8')
     html = html.replace('<link rel="stylesheet" href="style.css">',
                         '<style>\n/*\n' + license_text + '\n*/\n' + css + '</style>')
-    clips = {f.stem: data_uri(f, 'audio/mpeg') for f in sorted((ROOT / 'audio').glob('*.mp3'))}
+    clips = {f.stem: data_uri(f, 'audio/mpeg') for f in sorted((ROOT / 'audio').glob('*.mp3')) if f.stem != 'lounge'}
     for script in ('questions.js', 'obtiznost.js', 'art.js', 'game.js'):
         code = (ROOT / script).read_text(encoding='utf-8')
         code = re.sub(r'</script', lambda m: '<\\/' + m.group(0)[2:], code, flags=re.I)

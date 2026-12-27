@@ -112,8 +112,8 @@ const TvHra = (() => {
   // Keep the original deadline, even when the last player answers in the last second.
   function syncGrace(d) {
     if (d.phase !== 'ask') return;
-    if (!allIn(d)) d.grace = 0;
-    else if (!d.grace) d.grace = d.set.sec ? Math.min(GRACE, d.left) : GRACE;
+    // A reconnect can still vote, but must not rewind the clock for everyone.
+    if (!d.grace && allIn(d)) d.grace = d.set.sec ? Math.min(GRACE, d.left) : GRACE;
   }
   const remaining = (d) => d.phase === 'ask' ? d.grace || d.left : 0;
   function lock(d) {
@@ -218,6 +218,7 @@ const TvHra = (() => {
     if (d.only) s.only = d.only;
     if (q && ['ask', 'lock', 'reveal'].includes(d.phase)) {
       s.cat = q.cat;
+      s.question = q.q;
       s.opts = q.opts;
     }
     if (open) s.ok = q.ok;
