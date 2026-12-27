@@ -957,7 +957,7 @@ header .logo {
     margin: 0.18em 0 0 -0.16em;
   }
   .home .capline {
-    width: 70em;
+    width: min(100%, 54em);
     font-size: 1.55em;
   }
   .home .stack,
@@ -1238,4 +1238,20 @@ header .logo {
 .tv .yay > g,
 .tv .oops > g {
   animation: none;
+}
+/* A second phone can join from the web edition. */
+.home .stack .pair { margin-top:.76em; }
+.home .stack .sub { margin-top:.8em; }
+@media (min-aspect-ratio:6/5) {
+  .home .duo {margin: .5em 0 1.1em}
+  .home .stack>*+* {margin-top:.65em}
+  .home .stack .pair {margin-top:.65em}
+  .home .stack .sub {margin-top:.42em}
+  .home .stack .action {min-height:2.22em}
+}
+@media (max-aspect-ratio:6/5) {
+  .home .duo {margin:4em 0}
+  .home .stack>*+* {margin-top:.8em}
+  .home .stack {margin:3em auto}
+  .home .foot {margin-top:1em}
 }

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#27033f" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Dva telefony · Na tahu!</title>
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="fox-192.png" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="duel.css" />
+  </head>
+  <body>
+    <main id="duel" aria-label="Na tahu! Dva telefony">
+      <header>
+        <a id="back" href="./">Hlavní menu</a><span id="brand">NA TAHU<i>!</i></span
+        ><button id="audio" aria-label="Zvuk"></button>
+      </header>
+      <section id="screen">
+        <p>Chystám hru…</p>
+        <noscript>Pro hraní zapněte JavaScript.</noscript>
+      </section>
+      <div id="net" role="status" aria-live="polite"></div>
+    </main>
+    <dialog id="exit">
+      <h2>Opustit hru?</h2>
+      <p>Souboj skončí pro oba hráče.</p>
+      <form method="dialog">
+        <button value="no" autofocus>Zůstat</button><button value="yes">Odejít</button>
+      </form>
+    </dialog>
+    <script src="questions.js"></script>
+    <script src="art.js"></script>
+    <script src="vendor/qr.min.js"></script>
+    <script src="vendor/paho.min.js"></script>
+    <script src="duel.js"></script>
+  </body>
+</html>

@@ -1,7 +1,8 @@
 // Only handle game files under this project's own Pages scope.
 const prefix='na-tahu:'+self.registration.scope+':';
-const release=prefix+'55b3d9cb89217a18';
+const release=prefix+'2fafc07bc2e65816';
 const files=[
+ 'dva.html','duel.js','duel.css','vendor/qr.min.js','vendor/paho.min.js',
  'index.html','game.js','style.css','questions.js','art.js','icon.svg',
  'manifest.webmanifest','fox-192.png','fox-512.png','audio/go.mp3',
  'audio/right.mp3','audio/wrong.mp3','audio/final.mp3',

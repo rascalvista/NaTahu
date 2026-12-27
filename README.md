@@ -4,7 +4,20 @@
 
 Český domácí kvíz pro jeden až čtyři týmy u jedné obrazovky. Hra běží v prohlížeči. Nepotřebuje účet ani herní server. Nastavení, rozehraná partie, vlastní otázky, historie a osobní rekordy se ukládají do místního úložiště prohlížeče, pokud je dostupné.
 
-## Ovládání
+## Dva telefony
+
+[Otevřít souboj](https://rascalvista.github.io/NaTahu/dva.html) lze v prohlížeči bez účtu. Oba telefony potřebují internet. Pro hru u jedné obrazovky zůstávají k dispozici původní offline režimy.
+
+1. Na prvním telefonu vyberte **Dva telefony → Založit hru**, počet otázek a téma. Zobrazte QR kód a PIN.
+2. Na druhém telefonu naskenujte kód, otevřete sdílený odkaz nebo v nabídce **Dva telefony** zadejte šestimístný PIN.
+3. Liška na prvním telefonu spustí hru. Sova na druhém uvidí stejnou otázku i pořadí odpovědí. Oba dostanou za správnou odpověď jeden bod bez časového bonusu.
+4. Výsledek se odkryje po uzamčení obou odpovědí. Oba potvrdí postup dál. Po výsledcích mohou stejným způsobem spustit odvetu.
+
+Domluvu obstarává první telefon. Druhý posílá volby, které první telefon zpracuje pouze pro daný zápas, kolo a fázi. Při výpadku otevřete znovu původní kartu. Stránku lze v téže kartě obnovit. Čekárna bez soupeře vyprší po deseti minutách a hra po 45 minutách bez tahu.
+
+Pro přenos souboje se používá [veřejná služba EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker) na zabezpečeném WebSocketu na portu 8084. Nemá zaručenou dostupnost. Pokud připojení vázne, zkuste přepnout síť. Prohlížeče odvodí z PINu adresu místnosti a klíč a šifrují zprávy pomocí Web Crypto AES-GCM. Zprávy se posílají s příznakem retain vypnutým, bez jmen a bez vlastních otázek. PIN sdílejte pouze se spoluhráčem. Síťový režim používá výhradně společnou vestavěnou sadu. Knihovny Eclipse Paho a QR Code Generator se načítají z tohoto projektu. [Licence knihoven](vendor/LICENSE.txt)
+
+## Ovládání u jedné obrazovky
 
 - Dvakrát stiskněte OK pro rychlý start s výchozím nastavením. U rozehrané hry je první volbou pokračování.
 - V nastavení použijte na řádku počtu týmů, délky hry nebo režimu šipky doleva a doprava. Přes nabídku Otázky lze zvolit i lehčí Rodinný mix.

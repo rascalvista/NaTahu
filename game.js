@@ -132,7 +132,9 @@ function play(k) {
 }
 function size() {
   const mobile = matchMedia('(max-aspect-ratio:6/5)').matches;
-  stage.style.fontSize = (mobile ? innerWidth / 100 : Math.min(innerWidth / 100, innerHeight / 56.25)) + 'px';
+  const view = document.documentElement;
+  const unit = (view.clientWidth || innerWidth) / 100;
+  stage.style.fontSize = (mobile ? unit : Math.min(unit, (view.clientHeight || innerHeight) / 56.25)) + 'px';
   requestAnimationFrame(fit);
 }
 function shrink(el, maxH, min) {
@@ -262,11 +264,12 @@ function menu(f) {
       '<div class="stack">' +
       resume +
       btn('new', 'Nová hra &nbsp;' + icon('next'), 'action slant' + (game ? '' : ' primary')) +
+      (window.embeddedAudio ? '' : btn('duel', 'Dva telefony', 'action slant pair')) +
       '<div class="sub row">' +
       btn('rules', icon('help') + 'Pravidla', 'text') +
       btn('library', icon('book') + 'Otázky', 'text') +
       '</div></div>' +
-      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.0'),
+      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.1'),
     f || (game ? 'resume' : 'new')
   );
 }
@@ -936,6 +939,10 @@ function confirmBox(title, sub, cancel, yes) {
   );
 }
 function dispatch(a, d = 1) {
+  if (a === 'duel') {
+    location.href = './dva.html';
+    return;
+  }
   if (a === 'sound') {
     sound = !sound;
     write('nt.sound', sound ? 'yes' : 'no');
