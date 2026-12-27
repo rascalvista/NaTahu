@@ -4,13 +4,33 @@
 
 Český domácí kvíz v prohlížeči bez účtu. U jedné obrazovky hrají offline jeden až čtyři týmy. Na vlastních telefonech se přes internet spojí dva až deset hráčů, včetně zakladatele hry.
 
+## Obtížnost
+
+V nabídce **Nová hra** zvolte řádek **Obtížnost**. Při hře na telefonech vybírá obtížnost zakladatel u volby tématu. Nastavení platí pro celou skupinu a zůstává stejné i při odvetě.
+
+| Volba | Co vás čeká |
+| --- | --- |
+| Původní mix | 300 otázek z verze 1.2 s upravenými formulacemi a možnostmi. V tématech zůstává dostupný i užší Rodinný mix. |
+| Dětská | Běžné situace, příroda, pohádky a úlohy pro děti přibližně od devíti let. |
+| Střední | Všeobecný přehled pro společné hraní. |
+| Těžší | Podrobnější znalosti a možnosti, které se snadno spletou. |
+| Těžké | Přesné pojmy, méně známé souvislosti a vícekrokové úlohy. |
+
+Každá ze čtyř obtížností obsahuje 150 otázek, po 15 z každého tématu. Celkem je v sadě 600 různých zadání. Otázky z původního mixu jsou součástí tohoto počtu. Na jedné obrazovce se počítá počet otázek na tým. Pokud vybrané téma nestačí, zkraťte hru nebo zvolte všechna témata. Rekordy pro jednoho hráče se evidují podle obtížnosti.
+
 ## Hra na mobilech
 
-1. Na prvním telefonu otevřete [Hru na mobilech](https://rascalvista.github.io/NaTahu/parta.html) a klepněte na **Založit hru**. Vyberte zvířátko, počet otázek a téma. Klepněte na **Ukázat QR kód a PIN**.
+1. Na prvním telefonu otevřete [Hru na mobilech](https://rascalvista.github.io/NaTahu/parta.html) a klepněte na **Založit hru**. Vyberte zvířátko, počet otázek, obtížnost a téma. Klepněte na **Ukázat QR kód a PIN**.
 2. Ostatní načtou QR kód, otevřou sdílený odkaz nebo na úvodní obrazovce mobilní hry zadají šestimístný PIN. Každý si vybere volné zvířátko. Bez přezdívky se hráčům zobrazí jeho název.
 3. Zakladatel zkontroluje seznam hráčů a klepne na **Spustit hru**. Na všech telefonech se objeví stejná otázka. Každý odpoví na svém telefonu. Správná odpověď má hodnotu jednoho bodu bez časového bonusu.
 4. Výsledek se odkryje po poslední odpovědi. Zakladatel může po své odpovědi vyhodnotit otázku dřív. Ve dvojici potvrdí pokračování oba, ve větší skupině pokračuje zakladatel. Pořadí najdete vpravo nahoře. Po vyhodnocení uvidíte také tipy ostatních.
 5. Po poslední otázce může zakladatel vrátit celou skupinu do čekárny a spustit novou hru.
+
+[Galerii všech deseti avatarů](https://rascalvista.github.io/NaTahu/parta.html#avatary) otevřete bez dalších hráčů. Přepněte výraz a klepnutím na zvíře si ho vyberte. U části otázek lze po vyhodnocení rozbalit vysvětlení tlačítkem **Proč?**.
+
+### Spuštění na iPhonu
+
+V Safari otevřete [mobilní verzi](https://rascalvista.github.io/NaTahu/parta.html), zvolte **Sdílet → Přidat na plochu** a nechte zapnuté **Otevřít jako webovou aplikaci**. Spusťte hru z nové ikony. Pro připojení v již otevřené aplikaci zadejte PIN. Pozvánka otevřená v jiné aplikaci může použít její vlastní prohlížeč.
 
 ### Vlastní obličej
 
@@ -55,8 +75,10 @@ V hlavním menu otevřete **Otázky**. Stáhněte vzor nebo celou sadu. Soubor u
 | Chybně 1, 2 a 3 | Tři další různé možnosti po nejvýše 40 znacích |
 | Rodinná | 1 zařadí otázku do rodinného mixu, 0 ji vynechá |
 | Vysvětlení | Volitelné, nejvýše 190 znaků |
+| Obtížnost | 1 pro dětskou, 2 pro střední, 3 pro těžší, 4 pro těžké otázky |
+| Původní mix | 1 zařadí otázku také do původního mixu, 0 ji nabídne pouze v její obtížnosti |
 
-Hra přijme i původní šestisloupcovou sadu. Při importu stejné zadání aktualizuje otázku. Nová sada se přidá k dosavadním otázkám pouze v daném prohlížeči. Odebráním vlastních otázek se obnoví vestavěná sada. Jednotlivé téma musí obsahovat dost otázek pro zvolený počet týmů a délku partie.
+Hra přijme i původní šesti- a osmisloupcové sady. Chybějící obtížnost se pro rodinné otázky doplní jako dětská, u ostatních jako střední. Bez příznaku původního mixu se otázka do mixu zahrne. Při importu stejné zadání aktualizuje otázku. Nová sada se přidá k dosavadním otázkám pouze v daném prohlížeči. Odebráním vlastních otázek se obnoví vestavěná sada. Jednotlivé téma musí obsahovat dost otázek pro zvolený počet týmů a délku partie.
 
 ## Úpravy a provoz bez sítě
 

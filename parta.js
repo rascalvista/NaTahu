@@ -8,7 +8,7 @@
     audio = document.getElementById('audio');
   const dialog = document.getElementById('exit'),
     bigView = document.getElementById('bigView');
-  const KEY = 'nt.parta.v2',
+  const KEY = 'nt.parta.v3',
     BROKER = 'wss://broker.emqx.io:8084/mqtt';
   const topics = ['Všechna témata', 'Rodinný mix', ...new Set(questions.map((q) => q[0]))];
   const counts = [3, 5, 10, 15],
@@ -48,6 +48,7 @@
     page = 'home',
     count = 10,
     topic = 0,
+    level = 0,
     renderKey = '',
     lastHeard = 0,
     lastSent = 0,
@@ -95,7 +96,8 @@
     '<button type="button" class="simple" data-go="' + act + '">' + label + '</button>';
   const foxOwl = (left = '', right = '') =>
     '<div class="duet">' + face(0, left) + '<span class="vs">VS</span>' + face(1, right) + '</div>';
-  const topicLabel = (t, n) => html(topics[t]) + ' · ' + n + (n === 3 ? ' otázky' : ' otázek');
+  const topicLabel = (t, n) =>
+    Difficulty.labels[R.data.level] + ' · ' + html(topics[t]) + ' · ' + n + (n === 3 ? ' otázky' : ' otázek');
   function show(id, body, live = false) {
     page = id;
     screen.className = live ? 'playing' : '';
@@ -116,6 +118,7 @@
         '<h1>Hra na mobilech</h1><p class="intro">2–10 hráčů · Každý na svém telefonu</p>' +
         button('create', 'Založit hru') +
         '<label class="divider" for="pin">Mám PIN</label><form id="join"><input id="pin" inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="7" placeholder="000000" autocomplete="off" enterkeyhint="go" aria-label="Šestimístný PIN" required><button class="bigBtn outline" id="joinBtn" disabled>Připojit se</button></form>' +
+        simple('album', 'Prohlédnout všech 10 avatarů') +
         '<p class="light">Všichni hráči potřebují připojení k internetu.</p>'
     );
     const pin = document.getElementById('pin'),
@@ -128,6 +131,42 @@
       e.preventDefault();
       if (validPin.test(pin.value)) enter(1, pin.value);
     };
+  }
+  function album() {
+    status();
+    show(
+      'album',
+      '<h1 class="headline">Vyber si parťáka</h1>' +
+        '<div class="cast" id="cast"></div>' +
+        '<div class="expressions" role="group" aria-label="Výraz">' +
+        ['Na startu', 'Správně!', 'Vedle!']
+          .map((m, i) => '<button data-go="mood' + i + '">' + m + '</button>')
+          .join('') +
+        '</div>' +
+        '<p class="light">Klepni na zvířátko a zkus si ho i se selfie.</p>' +
+        button('create', 'Založit hru')
+    );
+    expression(0);
+  }
+  function expression(n) {
+    const mood = ['', 'yay', 'oops'][n];
+    screen
+      .querySelectorAll('.expressions button')
+      .forEach((el, i) => el.setAttribute('aria-pressed', String(i === n)));
+    byId('cast').innerHTML = animals
+      .map(
+        (name, i) =>
+          '<button data-go="wear' +
+          i +
+          '" style="--guide:' +
+          palette[i] +
+          '">' +
+          portrait(i, mood) +
+          '<b>' +
+          name +
+          '</b></button>'
+      )
+      .join('');
   }
   function notice(title, body) {
     status();
@@ -194,14 +233,19 @@
     }
     return a;
   }
-  function deal(t, n) {
+  function deal(t, n, grade) {
     const seen = read('natahu1', []),
       hist = new Map((Array.isArray(seen) ? seen : []).map((s, i) => [s, i]));
     const pool = shuffle(
       questions
         .map((q, i) => i)
-        .filter((i) => t === 0 || (t === 1 ? questions[i][6] === '1' : questions[i][0] === topics[t]))
+        .filter(
+          (i) =>
+            Difficulty.matches(questions[i], grade) &&
+            (t === 0 || (t === 1 ? questions[i][6] === '1' : questions[i][0] === topics[t]))
+        )
     );
+    if (pool.length < n) return [];
     const age = (i) => hist.get(questions[i][1]) ?? -1;
     pool.sort((a, b) => age(a) - age(b));
     const result = [],
@@ -240,7 +284,7 @@
         {
           name: 'PBKDF2',
           hash: 'SHA-256',
-          salt: enc.encode('NaTahu / mobile party / v2'),
+          salt: enc.encode('NaTahu / mobile party / v3'),
           iterations: 210000,
         },
         raw,
@@ -251,7 +295,7 @@
       'encrypt',
       'decrypt',
     ]);
-    return { path: 'ntcz/party2/' + hex(bytes.slice(0, 16)) + '/', key };
+    return { path: 'ntcz/party3/' + hex(bytes.slice(0, 16)) + '/', key };
   }
   let address = null;
   async function send(packet, channel = 1 - R.me) {
@@ -490,7 +534,14 @@
                 )
                 .join('') +
               '</div></fieldset>' +
-              '<div class="opts"><label for="topic">Téma</label><select id="topic">' +
+              '<div class="opts filters"><div><label for="level">Obtížnost</label><select id="level">' +
+              Difficulty.labels
+                .map(
+                  (v, i) =>
+                    '<option value="' + i + '"' + (i === level ? ' selected' : '') + '>' + v + '</option>'
+                )
+                .join('') +
+              '</select></div><div><label for="topic">Téma</label><select id="topic">' +
               topics
                 .map(
                   (s, i) =>
@@ -503,13 +554,27 @@
                     '</option>'
                 )
                 .join('') +
-              '</select></div>'
+              '</select></div></div>'
             : '<p class="light" id="chosenGame"></p>') +
           '<p class="bad" role="status" id="formError" hidden></p>' +
           button(host ? 'make' : 'join', host ? 'Ukázat QR kód a PIN' : 'Přidat se ke hře')
       );
       byId('nick').oninput = (e) => (nick = e.target.value);
-      if (host) byId('topic').onchange = (e) => (topic = Number(e.target.value));
+      if (host) {
+        const themes = byId('topic');
+        function configure() {
+          level = Number(byId('level').value);
+          if (level && topic === 1) {
+            topic = 0;
+            themes.value = '0';
+          }
+          themes.options[1].disabled = !!level;
+          themes.options[1].hidden = !!level;
+        }
+        themes.onchange = (e) => (topic = Number(e.target.value));
+        byId('level').onchange = configure;
+        configure();
+      }
     }
     const lock = !!R?.pending;
     byId('animals').innerHTML = animals
@@ -545,7 +610,13 @@
     byId('formError').hidden = !requestError;
     byId('formError').textContent = requestError;
     if (!host) {
-      byId('chosenGame').textContent = topics[R.data.t] + ' · ' + R.data.players.length + ' / 10 v čekárně';
+      byId('chosenGame').textContent =
+        Difficulty.labels[R.data.level] +
+        ' · ' +
+        topics[R.data.t] +
+        ' · ' +
+        R.data.players.length +
+        ' / 10 v čekárně';
       const b = screen.querySelector('[data-go=join]');
       b.disabled = lock || !available();
       b.textContent = lock ? 'Připojuji…' : 'Přidat se ke hře';
@@ -790,6 +861,7 @@
         '<div class="result"><strong>' +
         (me.pick < 0 ? 'Bez odpovědi' : order[me.pick] === 0 ? 'Správně! +1' : 'Vedle!') +
         '</strong><button data-go="ranks">Kdo co tipoval?</button></div>';
+      if (q[7]) foot += '<details class="reason"><summary>Proč?</summary><p>' + html(q[7]) + '</p></details>';
       const last = d.round + 1 === d.n;
       if (d.pair || isHost()) {
         if (!me.ready && !R.pending)
@@ -939,7 +1011,7 @@
   }
   function start() {
     const d = R.data,
-      deck = deal(d.t, d.n);
+      deck = deal(d.t, d.n, d.level);
     if (!Party.start(d, deck)) return;
     R.deck = deck;
     changed();
@@ -1112,7 +1184,12 @@
     R = record;
     activity = Date.now();
     myPick = R.myPick || null;
-    if (!R.data && isHost()) chosen = R.chosen;
+    if (isHost()) {
+      chosen = R.chosen;
+      level = R.level;
+      topic = R.topic;
+      count = R.count;
+    }
     if (R.data && !self()) {
       chosen = R.chosen ?? 1;
       nick = R.draft || '';
@@ -1125,7 +1202,8 @@
       address = a;
       deviceKey = k;
       if (isHost()) {
-        if (!R.data) R.data = Party.create(R.id, R.chosen, R.draft, topic, count, R.pub, !!R.picture);
+        if (!R.data)
+          R.data = Party.create(R.id, R.chosen, R.draft, R.topic, R.count, R.pub, !!R.picture, R.level);
         R.data.players.forEach((p) => peers.set(p.id, Date.now()));
       }
       persist();
@@ -1144,6 +1222,9 @@
     begin({
       me,
       pin,
+      topic,
+      count,
+      level,
       id: randomId(),
       other: null,
       pending: null,
@@ -1260,6 +1341,12 @@
     const k = btn.dataset.go;
     if (k === 'home') return home();
     if (k === 'create') return playerForm(true);
+    if (k === 'album') return album();
+    if (k.startsWith('mood')) return expression(+k.slice(4));
+    if (k.startsWith('wear')) {
+      chosen = +k.slice(4);
+      return playerForm(true);
+    }
     if (k.startsWith('animal')) {
       chosen = Number(k.slice(6));
       requestError = '';
@@ -1405,7 +1492,8 @@
   else if (validPin.test(pin)) enter(1, pin);
   else {
     save(KEY, null, true);
-    home();
+    if (pin === 'avatary') album();
+    else home();
   }
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol))
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});

@@ -28,7 +28,8 @@ const Party = (() => {
     ready: false,
     away: false,
   });
-  const create = (id, animal, nick, t, n, key, pic) => ({
+  const create = (id, animal, nick, t, n, key, pic, level = 0) => ({
+    level,
     rev: 1,
     match: 0,
     round: 0,
@@ -131,6 +132,8 @@ const Party = (() => {
     if (
       !d ||
       !index(d.t, topics) ||
+      !Difficulty.valid(d.level) ||
+      (d.t === 1 && d.level !== 0) ||
       ![3, 5, 10, 15].includes(d.n) ||
       !index(d.round, d.n) ||
       !Number.isSafeInteger(d.rev) ||

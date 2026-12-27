@@ -40,7 +40,7 @@ function write(k, v) {
   }
 }
 let opt = Object.assign(
-  { teams: 2, rounds: 5, mode: 0, topic: '*', names: guides.slice() },
+  { teams: 2, rounds: 5, mode: 0, level: 0, topic: '*', names: guides.slice() },
   read('nt.settings', {})
 );
 let seen = read('natahu1', []),
@@ -54,10 +54,12 @@ let sound = read('nt.sound', 'yes') === 'yes',
   clock = 0,
   until = 0,
   locked = 0;
+if (!Difficulty.valid(opt.level)) opt.level = 0;
 if (!Array.isArray(seen)) seen = [];
 seen = seen.filter((v) => typeof v === 'string');
 if (!Array.isArray(custom)) custom = [];
 if (game && (game.v !== 1 || !game.opt || !game.deck || !game.deck[game.pos] || !game.answers)) game = null;
+if (game && !Difficulty.valid(game.opt.level)) game.opt.level = 0;
 const saved = () => write('nt.match', game);
 const key = (s) => s.trim().toLowerCase().replace(/\s+/g, ' ');
 function merged(extra) {
@@ -66,11 +68,12 @@ function merged(extra) {
   return Array.from(map.values());
 }
 let bank = merged(custom);
-function pool() {
-  if (opt.topic === '*') return bank;
-  if (opt.topic === ':kids') return bank.filter((q) => q[6] === '1');
-  if (opt.topic === ':own') return custom;
-  return bank.filter((q) => q[0] === opt.topic);
+function pool(topic = opt.topic) {
+  return (topic === ':own' ? custom : bank).filter(
+    (q) =>
+      Difficulty.matches(q, opt.level) &&
+      (topic === '*' || topic === ':own' || (topic === ':kids' ? q[6] === '1' : q[0] === topic))
+  );
 }
 function topicName() {
   return opt.topic === '*'
@@ -269,7 +272,7 @@ function menu(f) {
       btn('rules', icon('help') + 'Pravidla', 'text') +
       btn('library', icon('book') + 'Otázky', 'text') +
       '</div></div>' +
-      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.2'),
+      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.3'),
     f || (game ? 'resume' : 'new')
   );
 }
@@ -307,7 +310,8 @@ function config(f = 'start') {
       setting('teams', 'Počet týmů', opt.teams) +
       setting('rounds', 'Otázek na tým', opt.rounds) +
       setting('mode', 'Režim', modeNames[opt.mode]) +
-      setting('topic', 'Otázky', topicName()) +
+      setting('topic', 'Téma', topicName()) +
+      setting('level', 'Obtížnost', Difficulty.labels[opt.level]) +
       btn('names', 'Názvy týmů &nbsp;' + icon('pen'), 'setting') +
       '</div></section>' +
       footer(
@@ -318,8 +322,10 @@ function config(f = 'start') {
 }
 const roundSizes = [3, 5, 10, 15];
 function adjust(k, d) {
-  const v = k === 'mode' ? [0, 1, 2] : k === 'teams' ? [1, 2, 3, 4] : roundSizes;
+  const v =
+    k === 'level' ? [0, 1, 2, 3, 4] : k === 'mode' ? [0, 1, 2] : k === 'teams' ? [1, 2, 3, 4] : roundSizes;
   opt[k] = v[(v.indexOf(opt[k]) + d + v.length) % v.length];
+  if (k === 'level' && (opt.topic === ':kids' || !pool().length)) opt.topic = '*';
   config(k);
 }
 function names() {
@@ -351,12 +357,12 @@ function names() {
 }
 function topics() {
   const count = new Map();
-  bank.forEach((q) => count.set(q[0], (count.get(q[0]) || 0) + 1));
+  pool('*').forEach((q) => count.set(q[0], (count.get(q[0]) || 0) + 1));
   const choices = [
-    ['*', 'Všechna témata', bank.length],
-    [':kids', 'Rodinný mix', bank.filter((q) => q[6] === '1').length],
+    ['*', 'Všechna témata', pool('*').length],
+    ...(!opt.level ? [[':kids', 'Rodinný mix', pool(':kids').length]] : []),
   ];
-  if (custom.length) choices.push([':own', 'Vlastní otázky', custom.length]);
+  if (custom.length) choices.push([':own', 'Vlastní otázky', pool(':own').length]);
   count.forEach((v, k) => choices.push([k, k, v]));
   const max = Math.ceil(choices.length / 12);
   page = Math.min(page, max - 1);
@@ -381,7 +387,9 @@ function topics() {
     toolbarNT(back('config')) +
       '<h2>Sada otázek</h2><div class="topics">' +
       items +
-      '</div><footer class="topicsNav"><small>Rodinný mix obsahuje snazší otázky.</small>' +
+      '</div><footer class="topicsNav"><small>Obtížnost · ' +
+      Difficulty.labels[opt.level] +
+      '</small>' +
       (max > 1 ? btn('topicsNext', 'Další (' + (page + 1) + '/' + max + ') ' + icon('next')) : '') +
       '</footer>',
     'pick0',
@@ -466,8 +474,21 @@ function exportCsv(sample) {
         ['Sport', 'Kolik hráčů hraje dvouhru ve stolním tenise?', '2', '4', '3', '6', '1', ''],
       ]
     : bank;
-  const csv = [['Téma', 'Otázka', 'Správně', 'Chybně 1', 'Chybně 2', 'Chybně 3', 'Rodinná', 'Vysvětlení']]
-    .concat(rows)
+  const csv = [
+    [
+      'Téma',
+      'Otázka',
+      'Správně',
+      'Chybně 1',
+      'Chybně 2',
+      'Chybně 3',
+      'Rodinná',
+      'Vysvětlení',
+      'Obtížnost',
+      'Původní mix',
+    ],
+  ]
+    .concat(rows.map((r) => r.slice(0, 8).concat([r[8] || (r[6] === '1' ? '1' : '2'), r[9] || '1'])))
     .map((row) => row.map((v) => '"' + v.replace(/"/g, '""') + '"').join(';'))
     .join('\r\n');
   const link = document.createElement('a');
@@ -505,11 +526,11 @@ function parseCsv(src) {
     if (
       quoted ||
       row.length < 6 ||
-      row.length > 8 ||
+      row.length > 10 ||
       row.some(
         (v, j) =>
           (j < 6 && !v) ||
-          v.length > [28, 155, 40, 40, 40, 40, 1, 190][j] ||
+          v.length > [28, 155, 40, 40, 40, 40, 1, 190, 1, 1][j] ||
           /^[=+@-]/.test(v) ||
           v.includes('\uFFFD')
       ) ||
@@ -518,7 +539,11 @@ function parseCsv(src) {
       ['*', ':own', ':kids'].includes(row[0])
     )
       throw Error('Chyba na řádku ' + (i + 2) + '. Zkontrolujte formát a čtyři různé odpovědi.');
+    if (!/^[1-4]?$/.test(row[8] || '') || !/^[01]?$/.test(row[9] || ''))
+      throw Error('Řádek ' + (i + 2) + ' vyžaduje obtížnost 1 až 4 a příznak původního mixu 0 nebo 1.');
     row[6] = row[6] || '0';
+    row[8] = row[8] || (row[6] === '1' ? '1' : '2');
+    row[9] = row[9] || '1';
     row[7] = row[7] || '';
     map.set(key(row[1]), row);
     n++;
@@ -822,7 +847,7 @@ function shootout() {
 }
 function recordKey() {
   const c = game.opt;
-  return 'nt.best.' + JSON.stringify([c.mode, c.rounds, c.topic]);
+  return 'nt.best.' + JSON.stringify([c.mode, c.rounds, c.topic].concat(c.level ? [c.level] : []));
 }
 function finish(music = true, f) {
   const best = leaders(),
@@ -870,7 +895,9 @@ function finish(music = true, f) {
     toolbarNT() +
       '<div class="bodygrid"><div class="left"><div class="kicker">' +
       modeNames[game.opt.mode] +
-      ' · Výsledky</div><h2>' +
+      ' · ' +
+      Difficulty.labels[game.opt.level] +
+      '</div><h2>' +
       headline +
       '</h2><p>' +
       sub +
@@ -993,7 +1020,7 @@ function dispatch(a, d = 1) {
     if (!pool().length) opt.topic = '*';
     return library('Vlastní otázky byly odebrány.');
   }
-  if (a === 'teams' || a === 'rounds' || a === 'mode') return adjust(a, d);
+  if (a === 'teams' || a === 'rounds' || a === 'mode' || a === 'level') return adjust(a, d);
   if (a === 'topic') {
     page = 0;
     return topics();
@@ -1069,7 +1096,7 @@ function dispatch(a, d = 1) {
   }
 }
 function allTopicCount() {
-  return 2 + (custom.length ? 1 : 0) + new Set(bank.map((q) => q[0])).size;
+  return (opt.level ? 1 : 2) + (custom.length ? 1 : 0) + new Set(pool('*').map((q) => q[0])).size;
 }
 // Use spatial focus for d-pads and ignore repeated OK events from remotes.
 function move(k) {
@@ -1078,7 +1105,7 @@ function move(k) {
     act = el.dataset.act || '';
   const horizontal = k === 'ArrowLeft' || k === 'ArrowRight',
     dir = k === 'ArrowLeft' || k === 'ArrowUp' ? -1 : 1;
-  if (horizontal && ['mode', 'teams', 'rounds'].includes(act)) return adjust(act, dir);
+  if (horizontal && ['mode', 'teams', 'rounds', 'level'].includes(act)) return adjust(act, dir);
   if (state === 'configPage') {
     if (act === 'start' && (k === 'ArrowRight' || k === 'ArrowDown')) return aim(at('teams'));
     if ((act === 'teams' && k === 'ArrowUp') || (act === 'names' && k === 'ArrowDown'))

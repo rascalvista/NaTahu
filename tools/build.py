@@ -8,7 +8,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HEADER = ['Téma', 'Otázka', 'Správně', 'Chybně 1', 'Chybně 2', 'Chybně 3', 'Rodinná', 'Vysvětlení']
+HEADER = ['Téma', 'Otázka', 'Správně', 'Chybně 1', 'Chybně 2', 'Chybně 3', 'Rodinná', 'Vysvětlení', 'Obtížnost', 'Původní mix']
 
 
 def normalize(s):
@@ -21,14 +21,15 @@ def build_bank():
     with (ROOT / 'Na-tahu.csv').open(encoding='utf-8-sig', newline='') as source:
         rows = csv.reader(source, delimiter=';', strict=True)
         if next(rows, []) != HEADER:
-            raise ValueError('Chybí záhlaví s osmi sloupci.')
+            raise ValueError('Chybí záhlaví s deseti sloupci.')
         for i, row in enumerate(rows, 2):
             if not row:
                 continue
             row = [v.strip() for v in row]
-            if len(row) != 8 or not all(row[:6]) or row[6] not in ('0', '1'):
+            if (len(row) != 10 or not all(row[:6]) or row[6] not in ('0', '1')
+                    or row[8] not in ('1','2','3','4') or row[9] not in ('0', '1')):
                 raise ValueError(f'Řádek {i} má chybné nebo prázdné pole.')
-            limits = (28, 155, 40, 40, 40, 40, 1, 190)
+            limits = (28, 155, 40, 40, 40, 40, 1, 190, 1, 1)
             for cell, limit in zip(row, limits):
                 if len(cell.encode('utf-16-le')) // 2 > limit or re.search(r'^[=+@-]|[\r\n]', cell):
                     raise ValueError(f'Řádek {i} obsahuje neplatný nebo dlouhý text.')
@@ -73,7 +74,7 @@ def portable(out):
     html = html.replace('<link rel="stylesheet" href="style.css">',
                         '<style>\n/*\n' + license_text + '\n*/\n' + css + '</style>')
     clips = {f.stem: data_uri(f, 'audio/mpeg') for f in sorted((ROOT / 'audio').glob('*.mp3'))}
-    for script in ('questions.js', 'art.js', 'game.js'):
+    for script in ('questions.js', 'obtiznost.js', 'art.js', 'game.js'):
         code = (ROOT / script).read_text(encoding='utf-8')
         code = re.sub(r'</script', lambda m: '<\\/' + m.group(0)[2:], code, flags=re.I)
         audio = '<script>window.embeddedAudio=' + json.dumps(clips) + '</script>' if script == 'game.js' else ''

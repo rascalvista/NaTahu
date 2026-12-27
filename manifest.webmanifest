@@ -2,6 +2,7 @@
   "name": "Na tahu! – Domácí kvíz",
   "short_name": "Na tahu!",
   "lang": "cs",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
