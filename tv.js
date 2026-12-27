@@ -96,8 +96,7 @@
   }
 
   /* ---------- Sound ---------- */
-  // webOS has one media player. Mix short effects through Web Audio so
-  // a correct answer cannot interrupt the full-screen video or its music.
+  // Mix short effects through Web Audio without interrupting the music.
   let sound = read('nt.sound', 'yes') === 'yes', audio = null, effect = null;
   const clips = {};
   function unlockAudio() {
@@ -149,12 +148,9 @@
     } catch (e) {}
   }
 
-  // The spinning record is part of the 16:9 video. Its AAC track supplies
-  // the music. Only open a standalone MP3 when there is no video player.
-  let video = null, videoFailed = false, lounge = null,
-    music = read('nt.tv.music', true), blocked = false, attempt = 0,
-    checkedAt = 0, lastPosition = -1;
-  const wantsVideo = () => !videoFailed && read('nt.tv.video', isTV || !Nespi.supported ? 'yes' : 'no') === 'yes';
+  // Some TVs hide all HTML over full-screen video after a few idle seconds.
+  // Leave the entire picture in the page, including the record in the corner.
+  let lounge = null, music = read('nt.tv.music', true), blocked = false, attempt = 0;
   const musicLabel = () => music && !blocked ? 'Vypnout hudbu' : 'Zapnout hudbu';
   function updateMusic() {
     const label = $('[data-act="music"] span');
@@ -162,94 +158,30 @@
   }
   function soundtrack() {
     updateMusic();
-    if (!d || document.hidden) return;
-    const audible = music && !blocked && overlay !== 'quit';
-    if (!video && !audible) {
-      if (lounge) lounge.pause();
+    if (!d || document.hidden || !music || blocked || overlay === 'quit') {
+      ++attempt;
+      if (lounge && !lounge.paused) lounge.pause();
       return;
     }
-    if (!video && !lounge) {
-      lounge = new Audio('audio/lounge.mp3');
+    if (!lounge) {
+      lounge = new Audio('audio/lounge.mp3?v=144');
       lounge.loop = true;
       lounge.volume = 0.7;
     }
-    const media = video || lounge;
-    if (!media.paused && media.muted === !audible) return;
+    if (!lounge.paused) return;
+    if (lounge.error) lounge.load();
     const id = ++attempt;
-    media.muted = !audible;
-    const pending = media.play();
-    if (pending) pending.catch((err) => {
-      if (id !== attempt || document.hidden || !audible || err.name === 'AbortError') return;
-      // The remote must unlock sound, but a muted movie can already run.
+    const pending = lounge.play();
+    if (pending) pending.catch(() => {
+      if (id !== attempt || document.hidden) return;
       blocked = true;
       updateMusic();
-      if (video) soundtrack();
     });
-  }
-  function stopVideo() {
-    if (!video) return;
-    ++attempt;
-    const old = video;
-    video = null;
-    document.documentElement.classList.remove('movie');
-    old.pause();
-    old.removeAttribute('src');
-    old.load();
-    old.remove();
-  }
-  function calm() {
-    Nespi.hold(true);
-    if (!wantsVideo()) {
-      stopVideo();
-      return soundtrack();
-    }
-    if (!video) {
-      if (lounge) {
-        lounge.pause();
-        lounge.removeAttribute('src');
-        lounge.load();
-        lounge = null;
-      }
-      const v = document.createElement('video');
-      video = v;
-      v.loop = true;
-      v.setAttribute('playsinline', '');
-      v.setAttribute('webkit-playsinline', '');
-      v.disablePictureInPicture = true;
-      v.volume = 0.55;
-      const fallback = () => {
-        if (video !== v) return;
-        videoFailed = true;
-        stopVideo();
-        soundtrack();
-      };
-      v.addEventListener('webkitbeginfullscreen', fallback);
-      v.addEventListener('error', fallback);
-      v.addEventListener('playing', () => {
-        if (video === v) document.documentElement.classList.add('movie');
-      });
-      v.src = 'klid.mp4?v=143';
-      document.getElementById('calm').appendChild(v);
-      checkedAt = Date.now();
-      lastPosition = -1;
-    }
-    soundtrack();
-  }
-  function keepPlaying() {
-    if (!video || document.hidden || Date.now() - checkedAt < 4000) return;
-    checkedAt = Date.now();
-    // Some webOS players remain "playing" but stop advancing after sleep.
-    if (video.currentTime === lastPosition && video.readyState >= 2) {
-      video.pause();
-      video.currentTime = 0;
-    }
-    lastPosition = video.currentTime;
-    if (video.paused) soundtrack();
   }
   function unlock(e) {
     unlockAudio();
     if (e.target.closest && e.target.closest('[data-act="music"]')) return;
-    if (blocked || (video && video.paused)) {
+    if (blocked || (music && lounge && lounge.paused)) {
       blocked = false;
       soundtrack();
     }
@@ -516,7 +448,6 @@
     lastTick = t;
     if (view === 'test') testTick(gap);
     if (!d) return;
-    keepPlaying();
     const now = Date.now();
     if (gap > 4000 && !document.hidden) {
       resume(true);
@@ -1114,9 +1045,8 @@
       ' × ' +
       innerHeight +
       '</b></div><div><span>Spojení</span><b id="tLink"></b></div><div><span>Plynulost</span><b id="tFps">měřím…</b></div>' +
-      '<div><span>Video proti spořiči</span><b id="tVideo"></b></div><div><span>Uspání prohlížeče</span><b id="tSleep">zatím žádné</b></div>' +
+      '<div><span>Ochrana před uspáním</span><b id="tWake"></b></div><div><span>Uspání prohlížeče</span><b id="tSleep">zatím žádné</b></div>' +
       '</div><div class="side"><p>Bez dotyku ovladače</p><div id="quietTime">0:00</div><p>Nechte test běžet a ovladače se nedotýkejte. Až naskočí spořič, zrušte ho a podívejte se na čas.</p><p id="tBest"></p>' +
-      btn('video', 'Přepnout video') +
       '</div></div><div id="track"></div>';
     const track = $('#track');
     for (let i = 0; i < 10; i++) {
@@ -1156,11 +1086,9 @@
     }
     $('#tLink').textContent = online() ? 'v pořádku' : 'nepřipojeno';
     $('#tLink').className = online() ? '' : 'bad';
-    $('#tVideo').textContent = !video ? 'vypnuto' : video.paused ? 'nehraje' : 'hraje';
-    $('#tVideo').className = video && video.paused ? 'bad' : '';
+    $('#tWake').textContent = Nespi.active() ? 'aktivní' : Nespi.supported ? 'neaktivní' : 'nepodporována';
     $('#quietTime').textContent = mmss(t - test.start);
     $('#tBest').textContent = test.best > 5000 ? 'Nejdelší klid: ' + mmss(test.best) : '';
-    keepPlaying();
   }
 
   /* ---------- Remote control ---------- */
@@ -1182,10 +1110,6 @@
     } else if (a === 'full') {
       if (document.fullscreenElement) document.exitFullscreen();
       else document.documentElement.requestFullscreen().catch(() => {});
-    } else if (a === 'video') {
-      write('nt.tv.video', wantsVideo() ? 'no' : 'yes');
-      videoFailed = false;
-      calm();
     } else if (a === 'close-test') {
       view = '';
       paint();
@@ -1295,8 +1219,7 @@
     lastUse = Date.now();
     if (slept && !hiddenAt) d.epoch = (d.epoch || 0) + 1;
     hiddenAt = 0;
-    if (slept && video) stopVideo();
-    calm();
+    Nespi.hold(true);
     d.players.forEach((p) => heard.set(p.id, lastUse));
     d.rev++;
     persist();
@@ -1321,7 +1244,6 @@
     quiet();
     ++attempt;
     if (lounge) lounge.pause();
-    if (video) video.pause();
   });
   window.addEventListener('online', () => link && link.connect());
   // Some old engines set variable fonts with wrong letter widths. Compare with Arial and give up on it if so.
@@ -1341,7 +1263,7 @@
   if (document.fonts) document.fonts.load('700 60px Outfit', 'Kěa').then(checkFont, checkFont);
 
   size();
-  calm();
+  Nespi.hold(true);
   const old = read(KEY, null);
   const usable =
     old && old.d && old.d.v === 1 && Spojeni.tvPin(old.pin) && Date.now() - old.savedAt < 3 * HOUR && Array.isArray(old.d.players);

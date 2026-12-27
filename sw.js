@@ -1,8 +1,8 @@
 // Only handle game files under this project's own Pages scope.
 const prefix='na-tahu:'+self.registration.scope+':';
-const release=prefix+'132342fb421e84b9';
+const release=prefix+'ff0d013545050ce5';
 const files=[
- 'tv.html','tv.css','tv.js','tvhra.js','spojeni.js','nespi.js','hlasuj.html','hlasuj.css','hlasuj.js','klid.mp4','odpocet.js','audio/lounge.mp3',
+ 'tv.html','tv.css','tv.js','tvhra.js','spojeni.js','nespi.js','hlasuj.html','hlasuj.css','hlasuj.js','odpocet.js','audio/lounge.mp3',
  'mobily.webmanifest','obtiznost.js','dva.html','parta.html','parta.js','parta.css','zvirata.js','pravidla.js','selfie.js','vendor/qr.min.js','vendor/paho.min.js',
  'index.html','game.js','style.css','questions.js','art.js','icon.svg',
  'manifest.webmanifest','fox-192.png','fox-512.png','audio/go.mp3',
@@ -43,7 +43,7 @@ self.addEventListener('fetch',event=>{
  event.respondWith(caches.open(release).then(cache=>cache.match(url.href)).then(res=>{
   if(!res)return fetch(req);
   const bytes=/^bytes=(\d+)-(\d*)$/i.exec(req.headers.get('Range')||'');
-  const type=url.pathname.endsWith('.mp3')?'audio/mpeg':url.pathname.endsWith('.mp4')?'video/mp4':null;
+  const type=url.pathname.endsWith('.mp3')?'audio/mpeg':null;
   return bytes&&type?sliceMedia(res,bytes,type):res;
  }).catch(()=>fetch(req)));
 });
