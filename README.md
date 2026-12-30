@@ -8,6 +8,16 @@
 - **Hra na mobilech** · dva až deset hráčů, každý na svém telefonu, bez televize
 - **Jedna obrazovka** · jeden až čtyři týmy s jedním ovladačem, i offline
 
+## Čeština + Español
+
+[Mobily](https://rascalvista.github.io/NaTahu/mundo.html) · [Entrar en español](https://rascalvista.github.io/NaTahu/mundo.html?es) · [TV + telefony](https://rascalvista.github.io/NaTahu/mundo.html?tv)
+
+V menu vyberte **CZ + ES**. Zakladatel spustí jednu místnost a ostatní načtou QR nebo zadají PIN. Nahoře na každém telefonu lze kdykoli přepnout jazyk bez změny hlasu, skóre nebo pořadí A–D. Na televizi zůstává čeština.
+
+Elige **Español** en tu móvil. Escanea el QR o introduce el PIN y pulsa **Entrar**. Elige un avatar y pulsa **Unirme a la partida**. Las preguntas y las opciones son las mismas para todos.
+
+Sada obsahuje 176 společných otázek (8 témat po 22). Mix čerpá ze všech 176, fungují i čtyři obtížnosti. České reálie, jazykové úlohy a soukromé CSV se sem nemíchají. Při úpravě otázek aktualizujte také dvojice v `mundo-bank.js`. Párují se podle přesného zadání a všech čtyř možností. Změněná otázka do dvojjazyčné hry vstoupí až po aktualizaci překladu.
+
 ## Obtížnost
 
 V nabídce **Nová hra** zvolte řádek **Obtížnost**. Při hře na telefonech vybírá obtížnost zakladatel u volby tématu. Nastavení platí pro celou skupinu a zůstává stejné i při odvetě.

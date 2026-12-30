@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#27033f">
+<title>Na tahu! · CZ + ES</title>
+<style>body{margin:0;background:#27033f;color:#fff;text-align:center;padding:35vh 0 0;font:700 20px system-ui}a{color:#d3ff14}</style>
+<h1>NA TAHU!</h1>
+<a id="go" href="parta.html?mix=es">Čeština + Español</a>
+<script>
+// A previous offline release cached the old pages even for new query strings.
+// Wait for its replacement when opening an invitation on a returning phone.
+(async function () {
+  const params = new URLSearchParams(location.search);
+  const target = params.has('tv') ? 'tv' : params.has('vote') ? 'hlasuj' : 'parta';
+  const lang = params.has('es') ? '&lang=es' : '';
+  const href = target + '.html?mix=es' + lang + location.hash;
+  document.getElementById('go').href = href;
+  const sw = navigator.serviceWorker;
+  if (sw && sw.controller) {
+    try {
+      const current = await fetch(target + '.html');
+      if (!(await current.text()).includes('mundo.js')) {
+        const updated = new Promise(resolve => sw.addEventListener('controllerchange', resolve, {once:true}));
+        const registration = await sw.register('./sw.js', {updateViaCache:'none'});
+        registration.update().catch(function () {});
+        await Promise.race([updated, new Promise(resolve => setTimeout(resolve, 12000))]);
+      }
+    } catch (e) {}
+  }
+  location.replace(href);
+})();
+</script>
+</html>

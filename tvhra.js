@@ -220,6 +220,7 @@ const TvHra = (() => {
       s.cat = q.cat;
       s.question = q.q;
       s.opts = q.opts;
+      if (q.es) s.es = q.es;
     }
     if (open) s.ok = q.ok;
     return Object.assign(s, more);

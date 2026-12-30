@@ -1,13 +1,14 @@
 'use strict';
 // Phone in a room run by the TV. It sends choices and shows what the TV reports back.
 (() => {
+  const tr = Mundo.t;
   const root = document.getElementById('duel'),
     screen = document.getElementById('screen'),
     net = document.getElementById('net'),
     back = document.getElementById('back'),
     score = document.getElementById('score'),
     dialog = document.getElementById('exit');
-  const KEY = 'nt.hlas',
+  const KEY = 'nt.hlas' + Mundo.key,
     byId = (id) => document.getElementById(id);
   const html = (v) =>
     String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -62,7 +63,7 @@
     screen.innerHTML = body;
     const p = me();
     root.style.setProperty('--accent', palette[p ? p.animal : Math.max(chosen, 0)]);
-    back.innerHTML = icon('back') + (R ? 'Odejít' : 'Menu');
+    back.innerHTML = icon('back') + (R ? tr('Odejít') : 'Menu');
     window.scrollTo(0, 0);
   }
   const button = (act, text, other, off) =>
@@ -72,7 +73,7 @@
     if (net.textContent !== msg) net.textContent = msg;
     net.className = kind || '';
   }
-  const points = (n) => n + ' ' + (n === 1 ? 'bod' : n >= 2 && n <= 4 ? 'body' : 'bodů');
+  const points = (n) => n + ' ' + (n === 1 ? tr('bod') : n >= 2 && n <= 4 ? tr('body') : tr('bodů'));
 
   /* ---------- Room ---------- */
   function home(note) {
@@ -80,9 +81,9 @@
     score.textContent = '';
     show(
       'home',
-      '<div class="duet">' + face(0) + face(1) + '</div><h1>Hlasování</h1><p class="intro">' +
-        (note || 'Na televizi otevřete TV + telefony a opište PIN.') +
-        '</p><form id="join"><input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="7" placeholder="000000" autocomplete="off" enterkeyhint="go" aria-label="Šestimístný PIN" required><button class="bigBtn" id="joinBtn" disabled>Připojit se</button></form>'
+      '<div class="duet">' + face(0) + face(1) + ('</div><h1>' + tr('Hlasování') + '</h1><p class="intro">') +
+        (note || tr('Na televizi otevřete TV + telefony a opište PIN.')) +
+        ('</p><form id="join"><input id="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="7" placeholder="000000" autocomplete="off" enterkeyhint="go" aria-label="' + tr('Šestimístný PIN') + '" required><button class="bigBtn" id="joinBtn" disabled>' + tr('Připojit se') + '</button></form>')
     );
     const pin = byId('pin');
     pin.oninput = () => {
@@ -96,10 +97,10 @@
   }
   async function enter(pin) {
     if (!Spojeni.tvPin(pin)) {
-      location.href = './parta.html#' + pin;
+      location.href = './parta.html' + Mundo.suffix + '#' + pin;
       return;
     }
-    if (!Spojeni.ready()) return home('Tenhle prohlížeč neumí šifrované spojení. Otevři hru v Safari nebo v Chromu.');
+    if (!Spojeni.ready()) return home(tr('Tenhle prohlížeč neumí šifrované spojení. Otevři hru v Safari nebo v Chromu.'));
     leaveLink();
     const old = read(KEY, null);
     const same = old && old.pin === pin && Party.validId(old.id) && Date.now() - old.savedAt < 3 * 3600000;
@@ -124,7 +125,7 @@
       secret = device.secret;
     } catch (e) {
       R = null;
-      return home('Spojení se nepovedlo připravit. Obnov stránku.');
+      return home(tr('Spojení se nepovedlo připravit. Obnov stránku.'));
     }
     persist();
     link = Spojeni.open(pin, R.id, '1', receive, () => {
@@ -154,7 +155,7 @@
     if (!title) return home();
     status('');
     score.textContent = '';
-    show('notice', '<div class="duet">' + face(0, 'oops') + '</div><h1 class="headline">' + title + '</h1><p class="intro">' + body + '</p>' + button('home', 'Zadat PIN'));
+    show('notice', '<div class="duet">' + face(0, 'oops') + '</div><h1 class="headline">' + title + '</h1><p class="intro">' + body + '</p>' + button('home', tr('Zadat PIN')));
   }
   function hello() {
     if (!R || !link || !link.connected()) return;
@@ -181,12 +182,12 @@
   function receive(m) {
     if (!R) return;
     if (tv && m.from !== tv && data) return;
-    if (m.kind === 'bye' && data) return quit('Hra skončila', 'Televize místnost zavřela.');
+    if (m.kind === 'bye' && data) return quit(tr('Hra skončila'), tr('Televize místnost zavřela.'));
     if (m.kind === 'no' && m.to === R.id) {
-      if (m.why === 'removed') return quit('Už nejsi ve hře', 'Kapitán tě odebral. Můžeš se připojit znovu.');
+      if (m.why === 'removed') return quit(tr('Už nejsi ve hře'), tr('Kapitán tě odebral. Můžeš se připojit znovu.'));
       pending = null;
       error =
-        m.why === 'full' ? 'Je plno, hraje už deset lidí.' : m.why === 'taken' ? 'Tohle zvířátko už někdo má. Vyber jiné.' : 'Nepovedlo se to. Zkus to znovu.';
+        m.why === 'full' ? tr('Je plno, hraje už deset lidí.') : m.why === 'taken' ? tr('Tohle zvířátko už někdo má. Vyber jiné.') : tr('Nepovedlo se to. Zkus to znovu.');
       return paint();
     }
     if (m.kind === 'want' && m.to === R.id) return sendPicture();
@@ -195,6 +196,7 @@
       return sendBank();
     }
     if (m.kind !== 'state' || !m.data || m.data.v !== 1 || !Array.isArray(m.data.players)) return;
+    if (Mundo.redirect(m.data.mundo, R.pin)) return;
     lastHeard = Date.now();
     if (data && m.data.rev < data.rev) return;
     tv = m.from;
@@ -211,7 +213,7 @@
       }
       if (pending && pending.kind === 'vote' && data.paused) pending = null;
       if (pending && (pending.kind === 'join' || pending.kind === 'claim' || p.seq >= pending.seq)) pending = null;
-    } else if (R.joined) return quit('Už nejsi ve hře', 'Tvoje místo je volné. Můžeš se připojit znovu.');
+    } else if (R.joined) return quit(tr('Už nejsi ve hře'), tr('Tvoje místo je volné. Můžeš se připojit znovu.'));
     persist();
     paint();
   }
@@ -233,9 +235,10 @@
     sending.at = Date.now();
     link.send({ kind: 'bank', id: sending.id, i, of: sending.parts.length, rows: sending.parts[i] }, '0');
     const el = byId('bankLine');
-    if (el) el.textContent = 'Posílám otázky… ' + Math.round((100 * i) / sending.parts.length) + ' %';
+    if (el) el.textContent = ('Posílám ' + tr('otázky') + '… ') + Math.round((100 * i) / sending.parts.length) + ' %';
   }
   const ownRows = () => {
+    if (Mundo.on) return [];
     const rows = read('nt.custom', []);
     return Array.isArray(rows) ? rows.filter((r) => Array.isArray(r) && r.length === 10).slice(0, 1500) : [];
   };
@@ -259,20 +262,20 @@
       else finale(p);
       score.textContent = p && data.phase !== 'lobby' ? points(p.points) : '';
     }
-    if (!link || !link.connected()) status(link && link.failures ? 'Bez spojení. Zkouším to znovu…' : 'Připojuji…', 'warn');
-    else if (!data) status('Hledám televizi…', 'on');
-    else if (!ok) status('Televize se neozývá. Čekám na ni…', 'warn');
-    else if (data.paused && data.phase !== 'lobby') status('Pauza', 'warn');
-    else status(p ? label(p) + (captain() ? ' · Kapitán' : '') : 'Připojeno', 'on');
+    if (!link || !link.connected()) status(link && link.failures ? tr('Bez spojení. Zkouším to znovu…') : tr('Připojuji…'), 'warn');
+    else if (!data) status(tr('Hledám televizi…'), 'on');
+    else if (!ok) status(tr('Televize se neozývá. Čekám na ni…'), 'warn');
+    else if (data.paused && data.phase !== 'lobby') status(tr('Pauza'), 'warn');
+    else status(p ? label(p) + (captain() ? (' · ' + tr('Kapitán')) : '') : tr('Připojeno'), 'on');
   }
   const late = () => !data && Date.now() - begun > 20000;
   function waiting() {
     if (late())
       return show(
         'missing',
-        '<div class="duet">' + face(1, 'oops') + '</div><h1 class="headline">Televize se nehlásí</h1><p>Zkontroluj PIN a jestli je na televizi pořád otevřená čekárna.</p>' + button('home', 'Zadat PIN znovu') + simple('retry', 'Zkusit znovu')
+        '<div class="duet">' + face(1, 'oops') + ('</div><h1 class="headline">' + tr('Televize se nehlásí') + '</h1><p>' + tr('Zkontroluj PIN a jestli je na televizi pořád otevřená čekárna.') + '</p>') + button('home', tr('Zadat PIN znovu')) + simple('retry', tr('Zkusit znovu'))
       );
-    show('connecting', '<div class="who">' + portrait(1) + '</div><h1 class="headline">Hledám televizi…</h1>');
+    show('connecting', '<div class="who">' + portrait(1) + ('</div><h1 class="headline">' + tr('Hledám televizi…') + '</h1>'));
   }
   const busy = (i) => data.players.some((p) => p.animal === i);
   function choose() {
@@ -281,29 +284,29 @@
     if (page !== 'choose') {
       show(
         'choose',
-        '<div class="return" id="gone"></div><h1 class="headline">Za koho hraješ?</h1><div class="animalGrid" id="animals"></div>' +
-          '<div class="identity"><div id="mine"></div><div><label for="nick" class="eyebrow">Přezdívka · nepovinná</label>' +
+        ('<div class="return" id="gone"></div><h1 class="headline">' + tr('Za koho hraješ?') + '</h1><div class="animalGrid" id="animals"></div>') +
+          ('<div class="identity"><div id="mine"></div><div><label for="nick" class="eyebrow">' + tr('Přezdívka · nepovinná') + '</label>') +
           '<input type="text" id="nick" autocomplete="off" maxlength="14" spellcheck="false" value="' +
           html(nick) +
           '" enterkeyhint="done"></div></div>' +
-          '<div class="photoActions"><button data-go="camera"><svg viewBox="0 0 24 24" class="icon"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg> Vyfotit se</button><button data-go="gallery">Vybrat fotku</button><button data-go="clear" hidden>Smazat</button></div>' +
+          ('<div class="photoActions"><button data-go="camera"><svg viewBox="0 0 24 24" class="icon"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg> ' + tr('Vyfotit se') + '</button><button data-go="gallery">' + tr('Vybrat fotku') + '</button><button data-go="clear" hidden>' + tr('Smazat') + '</button></div>') +
           '<p class="bad" role="status" id="formError" hidden></p>' +
-          button('join', 'Přidat se ke hře')
+          button('join', tr('Přidat se ke hře'))
       );
       byId('nick').oninput = (e) => (nick = e.target.value);
     }
     const lock = !!pending;
     byId('gone').innerHTML = gone.length
-      ? '<span class="eyebrow">Vypadlo ti spojení?</span>' +
+      ? ('<span class="eyebrow">' + tr('Vypadlo ti spojení?') + '</span>') +
         gone
-          .map((p) => '<button data-go="claim' + p.animal + '" style="--guide:' + palette[p.animal] + '"' + (lock ? ' disabled' : '') + '>' + portrait(p.animal) + 'Vrátit se jako ' + html(label(p)) + '</button>')
+          .map((p) => '<button data-go="claim' + p.animal + '" style="--guide:' + palette[p.animal] + '"' + (lock ? ' disabled' : '') + '>' + portrait(p.animal) + (tr('Vrátit se jako') + ' ') + html(label(p)) + '</button>')
           .join('')
       : '';
     byId('gone').hidden = !gone.length;
     byId('animals').innerHTML = animals
       .map(
         (s, i) =>
-          '<button data-go="animal' + i + '" style="--guide:' + palette[i] + '" aria-label="' + s + (busy(i) ? ' · obsazeno' : '') + '" aria-pressed="' + (i === chosen) + '" ' + (busy(i) || lock ? 'disabled' : '') + '>' + portrait(i) + '<b>' + s + '</b></button>'
+          '<button data-go="animal' + i + '" style="--guide:' + palette[i] + '" aria-label="' + s + (busy(i) ? ' · ' + tr('obsazeno') : '') + '" aria-pressed="' + (i === chosen) + '" ' + (busy(i) || lock ? 'disabled' : '') + '>' + portrait(i) + '<b>' + s + '</b></button>'
       )
       .join('');
     root.style.setProperty('--accent', palette[Math.max(chosen, 0)]);
@@ -315,33 +318,33 @@
     byId('formError').textContent = error;
     const b = screen.querySelector('[data-go=join]');
     b.disabled = lock || !available() || chosen < 0;
-    b.textContent = lock ? 'Připojuji…' : chosen < 0 ? 'Je plno' : 'Přidat se ke hře';
+    b.textContent = lock ? tr('Připojuji…') : chosen < 0 ? tr('Je plno') : tr('Přidat se ke hře');
   }
   const mine = (p, mood) => '<div class="bigme">' + Selfie.icon(p.animal, picture, mood) + '</div>';
   const select = (id, name, options, value) =>
     '<div><label for="' + id + '">' + name + '</label><select id="' + id + '">' + options.map((o) => '<option value="' + html(o[0]) + '"' + (o[0] === value ? ' selected' : '') + '>' + html(o[1]) + '</option>').join('') + '</select></div>';
   function lobby(p) {
     if (!captain())
-      return show('lobby', mine(p, 'yay') + '<h1 class="headline">Jsi ve hře!</h1><p class="intro">Otázky uvidíš i tady. Klepnutím vybereš odpověď.</p><p class="wait">Čekám na spuštění hry…</p>');
+      return show('lobby', mine(p, 'yay') + ('<h1 class="headline">' + tr('Jsi ve hře!') + '</h1><p class="intro">' + tr('Otázky uvidíš i tady. Klepnutím vybereš odpověď.') + '</p><p class="wait">' + tr('Čekám na spuštění hry…') + '</p>'));
     const s = data.set,
       others = data.players.filter((x) => x.id !== p.id),
       own = ownRows();
     show(
       'lobby',
-      '<h1 class="headline">Jsi kapitán</h1><p class="light">Hru spustíš a posouváš z telefonu. Funguje i ovladač.</p><div class="captain">' +
+      ('<h1 class="headline">' + tr('Jsi kapitán') + '</h1><p class="light">' + tr('Hru spustíš a posouváš z telefonu. Funguje i ovladač.') + '</p><div class="captain">') +
         '<div class="opts filters">' +
-        select('n', 'Otázek', [5, 10, 15, 20].map((n) => [n, n]), s.n) +
-        select('sec', 'Na odpověď', [[0, 'Bez limitu'], [15, '15 s'], [20, '20 s'], [30, '30 s']], s.sec) +
+        select('n', tr('Otázek'), [5, 10, 15, 20].map((n) => [n, n]), s.n) +
+        select('sec', tr('Na odpověď'), [[0, tr('Bez limitu')], [15, '15 s'], [20, '20 s'], [30, '30 s']], s.sec) +
         '</div><div class="opts filters">' +
-        select('level', 'Obtížnost', Difficulty.labels.map((v, i) => [i, v]), s.level) +
-        select('topic', 'Téma', s.topics.map((t) => [t[0], t[1] + ' (' + t[2] + ')']), s.topic) +
+        select('level', tr('Obtížnost'), Difficulty.labels.map((v, i) => [i, v]), s.level) +
+        select('topic', tr('Téma'), s.topics.map((t) => [t[0], tr(t[1]) + ' (' + t[2] + ')']), s.topic) +
         '</div></div>' +
-        (own.length && own.length !== s.own ? '<p class="light" id="bankLine"></p>' + simple('bank', 'Poslat na TV moje otázky (' + own.length + ')') : '') +
+        (own.length && own.length !== s.own ? '<p class="light" id="bankLine"></p>' + simple('bank', ('Poslat na TV moje ' + tr('otázky') + ' (') + own.length + ')') : '') +
         (others.length
-          ? '<div class="crew">' + others.map((x) => '<button data-go="drop' + x.id + '" style="--animal:' + palette[x.animal] + '" aria-label="Odebrat hráče ' + html(label(x)) + '">' + html(label(x)) + icon('cross') + '</button>').join('') + '</div>'
-          : '<p class="light">Zatím hraješ sám. Ostatní naskenují QR kód na televizi.</p>') +
-        (data.have < s.n ? '<p class="bad">V sadě je jen ' + data.have + ' otázek.</p>' : '') +
-        button('start', 'Spustit hru', false, !available() || !!pending || data.have < s.n)
+          ? '<div class="crew">' + others.map((x) => '<button data-go="drop' + x.id + '" style="--animal:' + palette[x.animal] + ('" aria-label="' + tr('Odebrat hráče') + ' ') + html(label(x)) + '">' + html(label(x)) + icon('cross') + '</button>').join('') + '</div>'
+          : ('<p class="light">' + tr('Zatím hraješ sám. Ostatní naskenují QR kód na televizi.') + '</p>')) +
+        (data.have < s.n ? ('<p class="bad">' + tr('V sadě je jen') + ' ') + data.have + (' ' + tr('otázek') + '.</p>') : '') +
+        button('start', tr('Spustit hru'), false, !available() || !!pending || data.have < s.n)
     );
     ['n', 'sec', 'level', 'topic'].forEach((k) => {
       byId(k).onchange = (e) => {
@@ -356,11 +359,12 @@
     const at = data.match + '/' + data.round;
     return R.vote && R.vote.at === at ? R.vote.value : -1;
   }
+  const wording = () => Mundo.es && data.es ? data.es : data;
   function ballot(pickable, mark) {
     const value = current();
     return (
       '<div class="votes">' +
-      data.opts
+      wording().opts
         .map(
           (o, i) =>
             '<button type="button" class="vote ' + (mark ? mark(i) : '') + '" data-go="vote' + i + '" aria-pressed="' + (value === i) + '"' + (pickable ? '' : ' disabled') + '><b>' + 'ABCD'[i] + '</b><span>' + html(o) + '</span>' + (value === i ? icon('tick') : '') + '</button>'
@@ -370,12 +374,12 @@
     );
   }
   function promptText() {
-    const q = data.question || '';
+    const q = wording().question || '';
     return q ? '<h2 class="phoneQuestion' + (q.length > 78 ? ' long' : '') + '">' + html(q) + '</h2>' : '';
   }
   function vote(p) {
     if (!canVote(p))
-      return show('watch', mine(p) + '<h1 class="headline">Rozstřel</h1><p class="intro">O vítězi rozhodnou ' + html(data.players.filter(canVote).map(label).join(' a ')) + '.</p>' + promptText());
+      return show('watch', mine(p) + ('<h1 class="headline">' + tr('Rozstřel') + '</h1><p class="intro">' + tr('O vítězi rozhodnou') + ' ') + html(data.players.filter(canVote).map(label).join(Mundo.es ? ' y ' : ' a ')) + '.</p>' + promptText());
     const ok = available() && !data.paused,
       value = current(),
       sent = p.voted && !pending;
@@ -392,7 +396,7 @@
       show(
         'vote',
         '<div class="topline"><span>' +
-          (data.extra ? 'Rozstřel' : 'Otázka ' + (data.round + 1) + ' z ' + data.n) +
+          (data.extra ? tr('Rozstřel') : (tr('Otázka') + ' ') + (data.round + 1) + (Mundo.es ? ' de ' : ' z ') + data.n) +
           '</span><span id="sec"></span></div>' +
           (data.sec ? '<div class="timeline"><i></i></div>' : '') +
           promptText() + ballot(ok) +
@@ -403,10 +407,10 @@
       navigator.vibrate && document.hasFocus() && navigator.vibrate(25);
     }
     byId('note').textContent =
-      data.paused ? 'Pauza. Hlasování je pozastavené.' : value < 0 ? (data.question ? 'Vyber odpověď.' : 'Otázka je na televizi.') : pending ? 'Odesílám…' : sent ? (data.grace ? 'Poslední šance změnit odpověď.' : 'Odesláno. Odpověď můžeš ještě změnit.') : 'Odesílám…';
+      data.paused ? tr('Pauza. Hlasování je pozastavené.') : value < 0 ? (data.question ? tr('Vyber odpověď.') : tr('Otázka je na televizi.')) : pending ? tr('Odesílám…') : sent ? (data.grace ? tr('Poslední šance změnit odpověď.') : tr('Odesláno. Odpověď můžeš ještě změnit.')) : tr('Odesílám…');
     const row = byId('capRow'),
       close = ok && captain() && value >= 0 && !pending && !data.grace;
-    if (!!row.firstChild !== close) row.innerHTML = close ? simple('close', 'Uzavřít hlasování') : '';
+    if (!!row.firstChild !== close) row.innerHTML = close ? simple('close', tr('Uzavřít hlasování')) : '';
     clock();
   }
   function clock() {
@@ -422,7 +426,7 @@
     }
   }
   function locked(p) {
-    show('locked', mine(p) + '<h1 class="headline">Koukej na televizi</h1><p class="intro">' + (canVote(p) && !p.voted ? 'Tentokrát bez odpovědi.' : 'Hlasování skončilo.') + '</p>');
+    show('locked', mine(p) + '<h1 class="headline">Koukej na televizi</h1><p class="intro">' + (canVote(p) && !p.voted ? tr('Tentokrát bez odpovědi.') : tr('Hlasování skončilo.')) + '</p>');
   }
   function reveal(p) {
     const plays = canVote(p),
@@ -432,10 +436,10 @@
       'reveal',
       mine(p, plays ? (hit ? 'yay' : 'oops') : '') +
         (plays
-          ? '<div class="verdict ' + (hit ? 'good' : 'wrong') + '">' + (hit ? 'Správně! +1' : p.pick < 0 ? 'Bez odpovědi' : 'Vedle!') + '</div>'
+          ? '<div class="verdict ' + (hit ? 'good' : 'wrong') + '">' + (hit ? tr('Správně! +1') : p.pick < 0 ? tr('Bez odpovědi') : tr('Vedle!')) + '</div>'
           : '') +
-        (hit ? '' : '<div class="truth"><b>' + 'ABCD'[data.ok] + '</b>' + html(data.opts[data.ok]) + '</div>') +
-        (captain() ? button('next', data.last ? 'Výsledky' : 'Další otázka', false, data.paused || !available() || !!pending) : '')
+        (hit ? '' : '<div class="truth"><b>' + 'ABCD'[data.ok] + '</b>' + html(wording().opts[data.ok]) + '</div>') +
+        (captain() ? button('next', data.last ? tr('Výsledky') : tr('Další otázka'), false, data.paused || !available() || !!pending) : '')
     );
   }
   function finale(p) {
@@ -446,13 +450,13 @@
       'end',
       mine(p, rank === 1 ? 'yay' : '') +
         '<h1 class="headline">' +
-        (rank === 1 ? (shared ? 'Dělené první místo' : 'Vyhráváš!') : rank + '. místo') +
+        (rank === 1 ? (shared ? tr('Dělené první místo') : tr('Vyhráváš!')) : (Mundo.es ? 'Puesto ' + rank : rank + '. místo')) +
         '</h1><p class="intro">' +
         points(p.points) +
         '</p>' +
         (captain()
-          ? (data.tied ? button('tie', 'Rozstřel', false, data.paused || !available() || !!pending) : '') + button('again', 'Hrát znovu', data.tied, !available() || !!pending)
-          : '<p class="light">Další hru spustí ' + html(label(data.players.find((x) => x.id === data.cap) || p)) + '.</p>')
+          ? (data.tied ? button('tie', tr('Rozstřel'), false, data.paused || !available() || !!pending) : '') + button('again', tr('Hrát znovu'), data.tied, !available() || !!pending)
+          : ('<p class="light">' + tr('Další hru spustí') + ' ') + html(label(data.players.find((x) => x.id === data.cap) || p)) + '.</p>')
     );
   }
 
@@ -479,7 +483,7 @@
         if (result) {
           error = '';
           picture = result;
-        } else error = 'Fotku se nepodařilo načíst. Zkus jinou.';
+        } else error = tr('Fotku se nepodařilo načíst. Zkus jinou.');
         persist();
         choose();
       });
@@ -505,13 +509,13 @@
       sendBank();
     } else if (k.startsWith('drop')) {
       const who = data.players.find((p) => p.id === k.slice(4));
-      if (who) ask('Odebrat hráče?', html(label(who)) + ' opustí místnost.', () => act('drop', who.id));
+      if (who) ask(tr('Odebrat hráče?'), html(label(who)) + (' ' + tr('opustí místnost.')), () => act('drop', who.id));
     } else if (!pending) act(k);
   });
   let onYes = null;
   function ask(title, body, yes) {
     onYes = yes;
-    dialog.innerHTML = '<h2>' + title + '</h2><p>' + body + '</p><form method="dialog"><button autofocus value="no">Zpět</button><button value="yes">Potvrdit</button></form>';
+    dialog.innerHTML = '<h2>' + title + '</h2><p>' + body + ('</p><form method="dialog"><button autofocus value="no">' + tr('Zpět') + '</button><button value="yes">' + tr('Potvrdit') + '</button></form>');
     dialog.returnValue = '';
     dialog.showModal();
   }
@@ -524,7 +528,7 @@
     if (!R) location.href = './';
     else if (!me()) quit();
     else
-      ask('Odejít ze hry?', 'Tvoje body se smažou.', () => {
+      ask(tr('Odejít ze hry?'), tr('Tvoje body se smažou.'), () => {
         if (link) link.send({ kind: 'bye' }, '0');
         quit();
       });
@@ -561,6 +565,15 @@
     else wake();
   });
 
+  Mundo.setup(() => {
+    const digits = byId('pin') && byId('pin').value;
+    page = paintKey = '';
+    if (R) paint();
+    else {
+      home();
+      if (digits) { byId('pin').value = digits; byId('pin').oninput(); }
+    }
+  });
   const pin = location.hash.slice(1);
   if (pin) history.replaceState(null, '', location.pathname + location.search);
   const last = read(KEY, null);

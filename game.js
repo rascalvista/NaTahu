@@ -316,9 +316,10 @@ function menu(f) {
           '</div>') +
       '<div class="sub row">' +
       btn('rules', icon('help') + 'Pravidla', 'text') +
+      (window.embeddedAudio ? '' : btn('mundo', 'CZ + ES', 'text')) +
       btn('library', icon('book') + 'Otázky', 'text') +
       '</div></div>' +
-      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.4.4'),
+      footer(bank.length + ' otázek &nbsp; · &nbsp; v1.5.0'),
     f || (game ? 'resume' : 'new')
   );
 }
@@ -1003,6 +1004,7 @@ function confirmBox(title, sub, cancel, yes) {
   );
 }
 function dispatch(a, d = 1) {
+  if (a === 'mundo') return location.assign('./mundo.html');
   if (a === 'tv') {
     location.href = './tv.html';
     return;

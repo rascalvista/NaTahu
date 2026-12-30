@@ -10,7 +10,7 @@
     all = (s) => Array.from(stage.querySelectorAll(s));
   const text = (s) =>
     String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const KEY = 'nt.tv',
+  const KEY = 'nt.tv' + Mundo.key,
     HOUR = 3600000;
   function read(k, d) {
     try {
@@ -38,7 +38,7 @@
 
   /* ---------- Questions ---------- */
   const norm = (s) => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
-  let custom = read('nt.custom', []);
+  let custom = Mundo.on ? [] : read('nt.custom', []);
   if (!Array.isArray(custom)) custom = [];
   let bank = [];
   function mergeBank() {
@@ -50,7 +50,7 @@
   function pool(topic, level) {
     return (topic === ':own' ? custom : bank).filter(
       (q) =>
-        Difficulty.matches(q, level) &&
+        Mundo.matches(q, level) &&
         (topic === '*' || topic === ':own' || (topic === ':kids' ? q[6] === '1' : q[0] === topic))
     );
   }
@@ -86,7 +86,9 @@
       const q = list.splice(i, 1)[0];
       lap.add(q[0]);
       const order = shuffle([0, 1, 2, 3]);
-      out.push({ cat: q[0], q: q[1], opts: order.map((k) => q[2 + k]), ok: order.indexOf(0), why: q[7] || '' });
+      const pair = Mundo.on && Mundo.lookup(q);
+      const es = pair ? { question: pair[0], opts: order.map(k => pair[k + 1]) } : undefined;
+      out.push({ es, cat: q[0], q: q[1], opts: order.map((k) => q[2 + k]), ok: order.indexOf(0), why: q[7] || '' });
     }
     return out;
   }
@@ -213,6 +215,7 @@
   function lobbyInfo() {
     const list = d.phase === 'lobby' ? topics(d.set.level) : [];
     return {
+      mundo: Mundo.on,
       pub: room.pub,
       paused: stopped(),
       set: d.phase === 'lobby' ? Object.assign({ topics: list, own: custom.length }, d.set) : undefined,
@@ -250,7 +253,7 @@
       id: Spojeni.randomId(),
       jwk: null,
       pub: '',
-      d: TvHra.create(cleanSet(read('nt.tv.set', {}))),
+      d: TvHra.create(cleanSet(read(KEY + '.set', {}))),
     };
     d = room.d;
     heard.clear();
@@ -296,7 +299,7 @@
   function command(kind, value) {
     if (kind === 'start' && d.phase === 'lobby' && enough()) {
       if (!TvHra.start(d, deal(d.set.n, d.set, []))) return;
-      write('nt.tv.set', d.set);
+      write(KEY + '.set', d.set);
       markSeen(TvHra.item(d).q);
       overlay = view = '';
       play('go');
@@ -320,7 +323,7 @@
       const next = cleanSet(Object.assign({}, d.set, value));
       if (JSON.stringify(next) === JSON.stringify(d.set)) return;
       d.set = next;
-      write('nt.tv.set', next);
+      write(KEY + '.set', next);
     } else return;
     if (d.phase === 'ask') lastTick = performance.now();
     changed();
@@ -330,7 +333,7 @@
   function receive(m) {
     if (!d) return;
     if (m.kind === 'tile') return tileIn(m);
-    if (m.kind === 'bank') return bankPart(m);
+    if (m.kind === 'bank') return Mundo.on ? false : bankPart(m);
     if (m.kind === 'bye') {
       if (TvHra.remove(d, m.from)) {
         tiles.delete(m.from);
@@ -611,7 +614,7 @@
   const setLine = () =>
     plural(d.set.n, 'otázka', 'otázky', 'otázek') +
     ' · ' +
-    topicName(d.set) +
+    (Mundo.on ? 'CZ + ES · ' : '') + topicName(d.set) +
     ' · ' +
     Difficulty.labels[d.set.level] +
     ' · ' +
@@ -619,7 +622,7 @@
   let qrCache = { pin: '', svg: '' };
   function lobby() {
     if (qrCache.pin !== room.pin)
-      qrCache = { pin: room.pin, svg: qr(location.href.split(/[?#]/)[0].replace(/[^/]*$/, '') + 'hlasuj.html#' + room.pin) };
+      qrCache = { pin: room.pin, svg: qr(location.href.split(/[?#]/)[0].replace(/[^/]*$/, '') + (Mundo.on ? 'mundo.html?vote' : 'hlasuj.html') + '#' + room.pin) };
     const n = d.players.length,
       cap = TvHra.find(d, d.cap);
     const seats = d.players
@@ -653,8 +656,8 @@
         '<div class="pin">' +
         spaced(room.pin) +
         '</div><p>Namiřte foťák na QR kód. Nebo otevřete <b>' +
-        text(site) +
-        '</b>, zvolte <b>Hra na mobilech</b> a zadejte PIN.</p></section>' +
+        text(site + (Mundo.on ? 'mundo.html' : '')) +
+        (Mundo.on ? '</b> a zadejte PIN.</p></section>' : '</b>, zvolte <b>Hra na mobilech</b> a zadejte PIN.</p></section>') +
         '<section class="room"><h2>' +
         (n ? 'Hrají <span class="count">' + n + '</span> z 10' : 'Čekám na telefony') +
         '</h2><div class="seats">' +
