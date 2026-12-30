@@ -1,6 +1,6 @@
 // Only handle game files under this project's own Pages scope.
 const prefix='na-tahu:'+self.registration.scope+':';
-const release=prefix+'15b674bcc4026ee9';
+const release=prefix+'f53bc1c0c380a498';
 const files=[
  'mundo.html','mundo.js','mundo-bank.js','mundo-ui.js',
  'tv.html','tv.css','tv.js','tvhra.js','spojeni.js','nespi.js','hlasuj.html','hlasuj.css','hlasuj.js','odpocet.js','audio/lounge.mp3',

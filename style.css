@@ -1261,3 +1261,17 @@ header .logo {
   .home .stack {margin:3em auto}
   .home .foot {margin-top:1em}
 }
+
+.home .sub [data-act='mundo'] {
+  color:var(--lime);
+  white-space:nowrap;
+  font-weight:850;
+  border:0.09em solid currentColor;
+  border-radius:0.4em;
+  padding:0.32em 0.62em;
+}
+.home .sub [data-act='mundo'].focus,
+.home .sub [data-act='mundo']:focus-visible {
+  background:var(--lime);
+  color:var(--bg,#27033f);
+}
